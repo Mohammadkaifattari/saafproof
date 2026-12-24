@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Compare } from "@/components/Compare";
 import { InstallNote } from "@/components/InstallNote";
+import { LangQuestion } from "@/components/LangQuestion";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Story } from "@/components/Story";
 import { useLang, useT } from "@/lib/lang";
@@ -53,6 +54,7 @@ export default function Home() {
   const { lang } = useLang();
   return (
     <main>
+      <LangQuestion />
       <Story />
       <SiteHeader inPage />
 
@@ -92,7 +94,7 @@ export default function Home() {
             <figure key={title[0]}>
               <Image src={photo} alt={t(...alt)} sizes="(max-width: 899px) 100vw, 34vw" />
               <span className="cap cap-credit">
-                {t("Misaali tasveer, AI se bani", "Sample photo, made by AI")}
+                {t("Namoone ki tasveer, AI se bani", "Sample photo, made by AI")}
               </span>
               <figcaption>
                 <h3 className={look}>{t(...title)}</h3>

@@ -195,7 +195,7 @@ export function PileList() {
                       </h2>
                       <p>
                         <Mark status={pile.status} />
-                        {pile.demo && <span className="mark mark-demo">{t("Misaali", "Sample")}</span>}
+                        {pile.demo && <span className="mark mark-demo">{t("Namoona", "Sample")}</span>}
                       </p>
                       <p className="hint">
                         {pile.distance === null

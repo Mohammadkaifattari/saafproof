@@ -102,6 +102,137 @@
   }
 }
 
+/* The question about the language: a white panel from the bottom, over the clean lane */
+.ask {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--safed);
+  color: var(--neel-gehra);
+  /* Without a hand cursor an iPhone does not report a tap outside the panel. */
+  cursor: pointer;
+}
+
+.ask::backdrop {
+  background: none;
+}
+
+.ask:focus {
+  outline: none;
+}
+
+.ask form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+  padding: 28px var(--side) calc(28px + env(safe-area-inset-bottom));
+  cursor: auto;
+}
+
+.ask :is(h2, p) {
+  grid-column: 1 / -1;
+  margin: 0 0 6px;
+}
+
+.ask p {
+  margin-bottom: 20px;
+  font-size: 1.1875rem;
+}
+
+.ask .button {
+  width: 100%;
+  min-width: 0;
+  min-height: 72px;
+  padding-inline: 8px;
+  background: var(--safed);
+  box-shadow: inset 0 0 0 2px var(--neel);
+  color: var(--neel);
+}
+
+/* Until there is an answer, the language of the page is the one for this time zone. */
+:where(html:not([lang="en"])) .ask .button[value="roman"],
+:where(html[lang="en"]) .ask .button[value="english"] {
+  background: var(--neel);
+  color: var(--safed);
+}
+
+.ask .button:is(:hover, :active) {
+  background: var(--neel-dabaya);
+  color: var(--safed);
+}
+
+/* Behind the question only the photo, and the page does not scroll. The scroll bar keeps its
+   place, so nothing moves when the panel closes. */
+html:has(.ask[open]) {
+  overflow-y: scroll;
+}
+
+html:has(.ask[open]) body {
+  height: 100svh;
+  overflow: hidden;
+}
+
+html:has(.ask[open]) :is(.story-line p, .story-skip, .story-top .lang) {
+  visibility: hidden;
+}
+
+/* The panel would cover the label in its usual place. */
+html:has(.ask[open]) .story-label {
+  top: 70px;
+  bottom: auto;
+}
+
+/* The offer to install comes after the answer. */
+html[data-ask] .install-home {
+  display: none;
+}
+
+/* What has no words does not have to wait for them. */
+html[data-wait] :is(.ask, .story-photos, .story-line, .story-top .logo) {
+  visibility: visible;
+}
+
+html[data-wait] .story-line p {
+  visibility: hidden;
+}
+
+@media (min-width: 900px) {
+  .ask form {
+    grid-template-columns: 1fr 260px 260px;
+    align-items: center;
+    padding-block: 36px;
+  }
+
+  .ask :is(h2, p) {
+    grid-column: 1;
+    margin: 0;
+  }
+
+  .ask h2 {
+    align-self: end;
+    margin-bottom: 6px;
+  }
+
+  .ask p {
+    align-self: start;
+  }
+
+  .ask .button {
+    grid-row: 1 / span 2;
+  }
+
+  .ask .button[value="roman"] {
+    grid-column: 2;
+  }
+
+  .ask .button[value="english"] {
+    grid-column: 3;
+  }
+}
+
 .story-label {
   position: absolute;
   bottom: calc(100lvh - 100svh + var(--bar) + 12px + env(safe-area-inset-bottom));
@@ -226,6 +357,7 @@
   }
 
   .story-label {
+    z-index: 1;
     top: 70px;
     bottom: auto;
   }

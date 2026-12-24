@@ -52,7 +52,7 @@ cp .env.example .env.local   # then fill in the values
 npm run dev
 ```
 
-`npm run misaali` puts three sample reports on the list, one for each state, always labelled "Misaali". Running it again resets the same three. The garbage in their photos is drawn onto an AI generated lane.
+`npm run misaali` puts three sample reports on the list, one for each state, always labelled "Namoona" (sample). Running it again resets the same three. The garbage in their photos is drawn onto an AI generated lane.
 
 The app asks `gemini-3.5-flash-lite` and `gemini-3.5-flash` first, because they answer in seconds. `GEMINI_MODEL` names the models after them: one, or several with commas between them. When a model is slow, fails or has used up its free quota, the next one is asked too, and the first usable answer wins. `/api/health` lists the names of any settings that are absent.
 
@@ -68,4 +68,4 @@ The app asks `gemini-3.5-flash-lite` and `gemini-3.5-flash` first, because they 
 
 ## What was made when
 
-The app was built during the event. Research, the design reference, the sample photos and the prompt for comparing photos (`system-prompt.txt`) were prepared earlier. **The sample photos (`public/samples`) are AI generated** and do not show a real place. They are labelled "Misaali tasveer, AI se bani" on screen. The one real photo is in About Us: it is Muhammad Kaif's own photo of a street in their area.
+The app was built during the event. Research, the design reference, the sample photos and the prompt for comparing photos (`system-prompt.txt`) were prepared earlier. **The sample photos (`public/samples`) are AI generated** and do not show a real place. They are labelled "Namoone ki tasveer, AI se bani" on screen. The one real photo is in About Us: it is Muhammad Kaif's own photo of a street in their area.

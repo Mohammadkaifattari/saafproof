@@ -7,11 +7,10 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
-  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { LANG_KEY } from "./lang-start";
+import { LANG_EVENT } from "./lang-start";
 
 export type Lang = "roman" | "english";
 
@@ -20,27 +19,29 @@ const LangContext = createContext<{ lang: Lang; setLang: (lang: Lang) => void }>
   setLang: () => {},
 });
 
+// The language is kept on <html lang>. The script in the head writes it, also before React starts.
+const read = (): Lang => (document.documentElement.lang === "en" ? "english" : "roman");
+
+function subscribe(tell: () => void) {
+  const changed = (event: Event) => {
+    event.preventDefault();
+    tell();
+  };
+  document.addEventListener(LANG_EVENT, changed);
+  return () => document.removeEventListener(LANG_EVENT, changed);
+}
+
+const setLang = (lang: Lang) => window.chooseLang(lang);
+
 export function LangProvider({ children }: { children: ReactNode }) {
-  // The script in the head has already chosen, and wrote it on the page.
-  const [lang, choose] = useState<Lang>(() =>
-    typeof document !== "undefined" && document.documentElement.lang === "en" ? "english" : "roman",
-  );
+  const lang = useSyncExternalStore<Lang>(subscribe, read, () => "roman");
 
   useEffect(() => {
-    document.documentElement.lang = lang === "english" ? "en" : "ur-Latn";
-    delete document.documentElement.dataset.wait;
+    // The words on the page are now in the language of the page.
+    if (lang === read()) delete document.documentElement.dataset.wait;
   }, [lang]);
 
-  const setLang = useCallback((next: Lang) => {
-    choose(next);
-    try {
-      localStorage.setItem(LANG_KEY, next);
-    } catch {
-      // Private mode: the choice still works until the page is closed.
-    }
-  }, []);
-
-  const value = useMemo(() => ({ lang, setLang }), [lang, setLang]);
+  const value = useMemo(() => ({ lang, setLang }), [lang]);
   return <LangContext value={value}>{children}</LangContext>;
 }
 

@@ -48,7 +48,7 @@ export function Compare({ children }: { children: ReactNode }) {
             <path d="M8 6l-6 6 6 6M16 6l6 6-6 6M3 12h18" />
           </svg>
         </div>
-        <span className="cap cap-credit">{t("Misaali tasveer, AI se bani", "Sample photo, made by AI")}</span>
+        <span className="cap cap-credit">{t("Namoone ki tasveer, AI se bani", "Sample photo, made by AI")}</span>
       </div>
       <div className="compare-words">{children}</div>
     </section>

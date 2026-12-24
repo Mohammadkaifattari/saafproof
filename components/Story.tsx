@@ -49,7 +49,7 @@ export function Story() {
           <Image src={clean} alt="" fill sizes={SIZES} preload fetchPriority="high" placeholder="blur" />
           <Image className="story-water" src={flooded} alt="" fill sizes={SIZES} loading="eager" />
         </div>
-        <p className="story-label">{t("Misaali tasveer, AI se bani", "Sample photo, made by AI")}</p>
+        <p className="story-label">{t("Namoone ki tasveer, AI se bani", "Sample photo, made by AI")}</p>
         <div className="story-neel" aria-hidden="true" />
 
         <div className="story-line story-azan" data-sc-cue="0 0.16 0 0.35">

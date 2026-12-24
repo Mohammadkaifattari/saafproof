@@ -9,6 +9,7 @@ import {
   hoursLeftWords,
   leftWords,
   placeWords,
+  yourHoursWords,
   streetWords,
   timeWords,
 } from "@/lib/words";
@@ -49,7 +50,7 @@ export function PileView({ pile, now }: Props) {
           )}
           {pile.demo && (
             <span className="cap cap-credit">
-              {t("Misaali tasveer, AI se bani", "Sample photo, made by AI")}
+              {t("Namoone ki tasveer, AI se bani", "Sample photo, made by AI")}
             </span>
           )}
         </div>
@@ -59,7 +60,7 @@ export function PileView({ pile, now }: Props) {
           <h1>{t(...placeWords(pile))}</h1>
           <p className="status" role="status">
             <Mark status={pile.status} />
-            {pile.demo && <span className="mark mark-demo">{t("Misaali", "Sample")}</span>}
+            {pile.demo && <span className="mark mark-demo">{t("Namoona", "Sample")}</span>}
           </p>
           {/* With an answer from Gemini the slip already says what is left. */}
           {pile.left.length > 0 && !last?.ai && (
@@ -172,8 +173,7 @@ function Action({ pile, now }: Props) {
       <>
         <p>
           <strong>{t("Ye safai aap ke naam hai.", "This clean-up is yours.")}</strong>{" "}
-          {t("Aap ke paas abhi", "You have")} {t(...hoursLeftWords(pile.claim.until, now))}{" "}
-          {t("hain.", "left.")}
+          {t(...yourHoursWords(pile.claim.until, now))}
         </p>
         <DoneForm id={pile.id} />
       </>

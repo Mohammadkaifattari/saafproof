@@ -117,12 +117,13 @@ export function problemWords(pile: Pick<PublicPile, "kind" | "hazards" | "left">
   return [`Kachre mein ${roman}`, `Garbage with ${english}`];
 }
 
-/** What the resident typed stays as it is. Only our own sample places have an English name. */
+/** What the resident typed stays as it is. Only the names of our own sample places are changed. */
 export function placeWords(pile: Pick<PublicPile, "kind" | "nishani" | "demo">): Words {
   if (!pile.nishani) return KIND_WORDS[pile.kind];
+  if (!pile.demo) return [pile.nishani, pile.nishani];
   return [
-    pile.nishani,
-    pile.demo ? pile.nishani.replace("Misaali gali", "Sample street") : pile.nishani,
+    pile.nishani.replace("Misaali gali", "Namoona gali"),
+    pile.nishani.replace("Misaali gali", "Sample street"),
   ];
 }
 
@@ -139,7 +140,7 @@ export const LEVEL_WORDS: Record<Level, { title: Words; advice: Words }> = {
     ],
   },
   zyada: {
-    title: ["Garmi se hoshiyar", "Beware of the heat"],
+    title: ["Garmi se hoshiyar rahein", "Beware of the heat"],
     advice: [
       "Akele kaam na karein. Bar bar pani piyein aur saye mein baithein. Chakkar aaye to foran ruk jayein.",
       "Do not work alone. Drink water often and rest in the shade. If you feel dizzy, stop at once.",
@@ -250,11 +251,25 @@ export function shortDistance(metres: number): Words {
 /** "1 hour", "2 hours" */
 const count = (number: number, one: string) => `${number} ${one}${number === 1 ? "" : "s"}`;
 
+const hoursTo = (iso: string, now: number) => Math.round((Date.parse(iso) - now) / 3_600_000);
+
+/** Goes before "mein", where one hour is also "1 ghante". */
 export function hoursLeftWords(iso: string, now = Date.now()): Words {
-  const hours = Math.round((Date.parse(iso) - now) / 3_600_000);
+  const hours = hoursTo(iso, now);
   return hours < 1
     ? ["ek ghante se kam", "less than an hour"]
     : [`${hours} ghante`, count(hours, "hour")];
+}
+
+export function yourHoursWords(iso: string, now = Date.now()): Words {
+  const hours = hoursTo(iso, now);
+  if (hours < 1) {
+    return ["Aap ke paas abhi ek ghante se kam hai.", "You have less than an hour left."];
+  }
+  return [
+    `Aap ke paas abhi ${hours === 1 ? "1 ghanta hai" : `${hours} ghante hain`}.`,
+    `You have ${count(hours, "hour")} left.`,
+  ];
 }
 
 export function timeWords(iso: string, now = Date.now()): Words {
@@ -262,7 +277,9 @@ export function timeWords(iso: string, now = Date.now()): Words {
   if (minutes < 2) return ["Abhi abhi", "Just now"];
   if (minutes < 60) return [`${minutes} minute pehle`, `${count(minutes, "minute")} ago`];
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return [`${hours} ghante pehle`, `${count(hours, "hour")} ago`];
+  if (hours < 24) {
+    return [`${hours} ${hours === 1 ? "ghanta" : "ghante"} pehle`, `${count(hours, "hour")} ago`];
+  }
   const days = Math.floor(hours / 24);
   return [`${days} din pehle`, `${count(days, "day")} ago`];
 }
