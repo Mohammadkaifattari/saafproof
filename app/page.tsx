@@ -2,6 +2,7 @@ import { Noto_Nastaliq_Urdu } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { Compare } from "@/components/Compare";
+import { InstallNote } from "@/components/InstallNote";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Story } from "@/components/Story";
 // The same three photos as in the sample reports, so there is only one place to change them.
@@ -59,6 +60,8 @@ export default function Home() {
           </Link>
         </div>
       </Compare>
+
+      <InstallNote inPage />
 
       <section className="three" aria-labelledby="three-title">
         <div className="three-top">

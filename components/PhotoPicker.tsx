@@ -39,15 +39,20 @@ export function PhotoPicker({ photo, disabled, scanning = false, onPhoto, onBad 
     }
   }
 
+  const input = (from: "camera" | "gallery") => (
+    <input
+      className="hidden-input"
+      type="file"
+      accept="image/*"
+      // A phone opens the back camera at once. A computer ignores this and shows its files.
+      capture={from === "camera" ? "environment" : undefined}
+      disabled={busy || disabled}
+      onChange={(event) => pick(event.currentTarget)}
+    />
+  );
   const button = (
     <label className="button">
-      <input
-        className="hidden-input"
-        type="file"
-        accept="image/*"
-        disabled={busy || disabled}
-        onChange={(event) => pick(event.currentTarget)}
-      />
+      {input("camera")}
       {busy ? "Thora intezar karein" : photo ? "Tasveer badlein" : "Tasveer lein"}
     </label>
   );
@@ -62,6 +67,10 @@ export function PhotoPicker({ photo, disabled, scanning = false, onPhoto, onBad 
       ) : (
         button
       )}
+      <label className="button button-quiet from-gallery">
+        {input("gallery")}
+        Gallery se chunein
+      </label>
       <p className="hint">Logon ke chehre aur gaari ka number tasveer mein na aayein.</p>
     </div>
   );

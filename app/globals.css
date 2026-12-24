@@ -416,6 +416,23 @@ section > fieldset {
   margin: 10px 0 0;
 }
 
+/* Only where the other button opens a camera. On a computer both would show the same files. */
+.from-gallery {
+  display: none;
+}
+
+@media (any-pointer: coarse) {
+  .from-gallery {
+    display: flex;
+    width: fit-content;
+    margin: 6px 0 -6px;
+  }
+}
+
+.report-photo .shot:has(.shot-view) > .from-gallery {
+  margin-inline: var(--side);
+}
+
 /* While Gemini compares, a line runs over the photo */
 .scan::after {
   position: absolute;
@@ -1007,6 +1024,38 @@ section > fieldset {
 
 .bottom-bar a:focus-visible {
   outline-offset: -6px;
+}
+
+/* Offer to install the app: over the tabs, or in the page on the home page */
+.install {
+  position: fixed;
+  inset: auto 0 calc(var(--bar) + env(safe-area-inset-bottom));
+  z-index: 9;
+  padding: 12px var(--side) 4px;
+}
+
+.install-home {
+  position: static;
+  padding-block: 24px 16px;
+}
+
+.install p {
+  margin: 0;
+}
+
+.install div {
+  display: flex;
+  gap: 28px;
+}
+
+/* Out of the way once there is a photo or the keyboard is open */
+body:has(.shot-view, input[type="text"]:focus) .install:not(.install-home) {
+  display: none;
+}
+
+/* The end of the page can still be scrolled out from under it */
+body:has(.install:not(.install-home)) {
+  padding-bottom: 116px;
 }
 
 @media (min-width: 600px) and (max-width: 899px) {

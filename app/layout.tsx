@@ -3,6 +3,7 @@ import { Anton } from "next/font/google";
 import "@fontsource-variable/overpass";
 import "./globals.css";
 import { BottomBar } from "@/components/BottomBar";
+import { InstallNote } from "@/components/InstallNote";
 import { SiteHeader } from "@/components/SiteHeader";
 
 const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton" });
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <SiteHeader />
         {children}
+        <InstallNote />
         <BottomBar />
       </body>
     </html>
