@@ -2,16 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useT } from "@/lib/lang";
+import type { Words } from "@/lib/words";
+import { LangButton } from "./LangButton";
 import { Logo } from "./Logo";
 
-const LINKS = [
-  { href: "/piles", label: "Safai mein madad", under: "/pile" },
-  { href: "/garmi", label: "Garmi aur pani", under: "/garmi" },
-  { href: "/#ye-app-kyun", label: "Ye app kyun", under: null },
+const LINKS: { href: string; label: Words; under: string | null }[] = [
+  { href: "/piles", label: ["Safai mein madad", "Help clean up"], under: "/pile" },
+  { href: "/garmi", label: ["Garmi aur pani", "Heat and water"], under: "/garmi" },
+  { href: "/#ye-app-kyun", label: ["Ye app kyun", "Why this app"], under: null },
 ];
 
 /** On the home page it comes after the story, so that page places it with `inPage`. */
 export function SiteHeader({ inPage = false }: { inPage?: boolean }) {
+  const t = useT();
   const path = usePathname();
   if ((path === "/") !== inPage) return null;
   return (
@@ -19,7 +23,7 @@ export function SiteHeader({ inPage = false }: { inPage?: boolean }) {
       <Link className="logo" href="/">
         <Logo />
       </Link>
-      <nav aria-label="Safhe">
+      <nav aria-label={t("Safhe", "Pages")}>
         {LINKS.map(({ href, label, under }) => (
           <Link
             key={href}
@@ -28,13 +32,14 @@ export function SiteHeader({ inPage = false }: { inPage?: boolean }) {
               path === href ? "page" : under && path.startsWith(under) ? "true" : undefined
             }
           >
-            {label}
+            {t(...label)}
           </Link>
         ))}
       </nav>
       <Link className="button" href="/report">
-        Kachra dikhayein
+        {t("Kachra dikhayein", "Report garbage")}
       </Link>
+      <LangButton />
     </header>
   );
 }

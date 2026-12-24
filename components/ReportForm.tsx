@@ -11,7 +11,8 @@ import {
   type Look,
   type PublicPile,
 } from "@/lib/kinds";
-import { ERROR_WORDS, KIND_WORDS, errorWords, type ErrorCode } from "@/lib/words";
+import { useT } from "@/lib/lang";
+import { ERROR_WORDS, KIND_WORDS, errorWords, type ErrorCode, type Words } from "@/lib/words";
 import { AuthorityHelp } from "./AuthorityHelp";
 import { ErrorNote, type FormError } from "./ErrorNote";
 import { LookNote, type LookState } from "./LookNote";
@@ -40,12 +41,13 @@ async function askLook(photo: Photo): Promise<Look | null> {
 }
 
 export function ReportForm() {
+  const t = useT();
   const [photo, setPhoto] = usePhoto();
   const [kind, setKind] = useState<Kind | null>(null);
   const [sharp, setSharp] = useState(false);
   const [place, setPlace] = useState<Place | null>(null);
   const [placeBusy, setPlaceBusy] = useState(false);
-  const [placeNote, setPlaceNote] = useState("");
+  const [placeNote, setPlaceNote] = useState<Words | null>(null);
   const [mapFailed, setMapFailed] = useState(false);
   const [nishani, setNishani] = useState("");
   const [sending, setSending] = useState(false);
@@ -56,13 +58,14 @@ export function ReportForm() {
   const lookRun = useRef<Promise<Look | null>>(Promise.resolve(null));
 
   const pins = useMemo(
-    () => (place ? [{ id: "nishan", lat: place.lat, lng: place.lng, title: "Nishan" }] : []),
-    [place],
+    () =>
+      place ? [{ id: "nishan", lat: place.lat, lng: place.lng, title: t("Nishan", "Pin") }] : [],
+    [place, t],
   );
   const placeDone = place !== null || nishani.trim().length >= NISHANI_MIN;
-  const landmarkNeeded = !place && (mapFailed || placeNote !== "");
+  const landmarkNeeded = !place && (mapFailed || placeNote !== null);
 
-  const showError = (code: ErrorCode) => setError({ text: ERROR_WORDS[code] });
+  const showError = (code: ErrorCode) => setError({ words: ERROR_WORDS[code] });
 
   function changePhoto(next: Photo | null) {
     setPhoto(next);
@@ -85,11 +88,14 @@ export function ReportForm() {
 
   async function takeMyPlace() {
     setPlaceBusy(true);
-    setPlaceNote("");
+    setPlaceNote(null);
     try {
       setPlace(await findMe());
     } catch {
-      setPlaceNote("Aap ki jagah nahi mili. Naqshe par nishan lagayein ya neeche jagah likhein.");
+      setPlaceNote([
+        "Aap ki jagah nahi mili. Naqshe par nishan lagayein ya neeche jagah likhein.",
+        "We could not find where you are. Put a pin on the map or write the place below.",
+      ]);
     } finally {
       setPlaceBusy(false);
     }
@@ -131,7 +137,7 @@ export function ReportForm() {
         signal: AbortSignal.timeout(60_000),
       });
       const answer = await response.json();
-      if (!response.ok) return setError({ text: errorWords(answer.error) });
+      if (!response.ok) return setError({ words: errorWords(answer.error) });
       setSent(answer.pile);
       window.scrollTo(0, 0);
     } catch {
@@ -146,7 +152,7 @@ export function ReportForm() {
   return (
     <form className="split split-report" onSubmit={send} noValidate>
       <div className="report-photo split-stay">
-        <h1 className={photo ? "sr-only" : undefined}>Kachra dikhayein</h1>
+        <h1 className={photo ? "sr-only" : undefined}>{t("Kachra dikhayein", "Report garbage")}</h1>
         <PhotoPicker
           photo={photo}
           disabled={sending}
@@ -167,7 +173,7 @@ export function ReportForm() {
       />
 
       <fieldset disabled={sending}>
-        <legend>Ye kya hai?</legend>
+        <legend>{t("Ye kya hai?", "What is it?")}</legend>
         <div className="choices">
           {KINDS.map((value) => (
             <label key={value} className="choice">
@@ -178,7 +184,7 @@ export function ReportForm() {
                 checked={kind === value}
                 onChange={() => setKind(value)}
               />
-              {KIND_WORDS[value]}
+              {t(...KIND_WORDS[value])}
             </label>
           ))}
         </div>
@@ -189,24 +195,36 @@ export function ReportForm() {
               checked={sharp}
               onChange={(event) => setSharp(event.target.checked)}
             />
-            Is mein toota sheesha ya nokeeli cheez hai
+            {t(
+              "Is mein toota sheesha ya nokeeli cheez hai",
+              "It has broken glass or something sharp in it",
+            )}
           </label>
         )}
         {kind === "manhole" ? (
           <div className="danger" role="status">
             <p>
-              <strong>Khatra. Door rahein aur bachon ko door rakhein.</strong> Pehle 1334 par
-              batayein, phir yahan bhejein.
+              <strong>
+                {t(
+                  "Khatra. Door rahein aur bachon ko door rakhein.",
+                  "Danger. Stay away and keep children away.",
+                )}
+              </strong>{" "}
+              {t(
+                "Pehle 1334 par batayein, phir yahan bhejein.",
+                "Call 1334 first, then send it here.",
+              )}
             </p>
             <a className="button button-danger" href="tel:1334">
-              1334 par call karein
+              {t("1334 par call karein", "Call 1334")}
             </a>
           </div>
         ) : (
           kind !== null &&
           (kind !== "kachra" || sharp) && (
             <p className="danger" role="status">
-              <strong>Is ko haath na lagayein.</strong> Ye sarkari idare ka kaam hai.
+              <strong>{t("Is ko haath na lagayein.", "Do not touch this.")}</strong>{" "}
+              {t("Ye sarkari idare ka kaam hai.", "It is a job for the authority.")}
             </p>
           )
         )}
@@ -214,45 +232,62 @@ export function ReportForm() {
 
       <section aria-labelledby="place-title">
         <div className="place-top">
-          <h2 id="place-title">Kahan hai?</h2>
+          <h2 id="place-title">{t("Kahan hai?", "Where is it?")}</h2>
           <button
             type="button"
             className="button button-quiet"
             onClick={takeMyPlace}
             disabled={placeBusy || sending}
           >
-            {placeBusy ? "Thora intezar karein" : "Main yahin hoon"}
+            {placeBusy ? t("Thora intezar karein", "Please wait") : t("Main yahin hoon", "I am here")}
           </button>
         </div>
         <p className="hint" role="status">
-          {placeNote ||
-            (place === null
-              ? "Ya naqshe ko daba kar nishan lagayein."
+          {placeNote
+            ? t(...placeNote)
+            : place === null
+              ? t("Ya naqshe ko daba kar nishan lagayein.", "Or press on the map to put a pin.")
               : place.accuracy === null
-                ? "Nishan lag gaya. Isay khench kar badal sakte hain."
-                : `Jagah mil gayi, ${place.accuracy} meter tak ka farq ho sakta hai. Nishan khench kar theek karein.`)}
+                ? t(
+                    "Nishan lag gaya. Isay khench kar badal sakte hain.",
+                    "The pin is there. You can drag it to move it.",
+                  )
+                : t(
+                    `Jagah mil gayi, ${place.accuracy} meter tak ka farq ho sakta hai. Nishan khench kar theek karein.`,
+                    `Place found. It can be up to ${place.accuracy} metres off. Drag the pin to correct it.`,
+                  )}
         </p>
         {mapFailed ? (
-          <p className="hint">Naqsha nahi khula. Neeche jagah likh dein.</p>
+          <p className="hint">
+            {t(
+              "Naqsha nahi khula. Neeche jagah likh dein.",
+              "The map did not open. Write the place below.",
+            )}
+          </p>
         ) : (
           <StreetMap
-            label="Naqsha: nishan lagane ke liye dabayein"
+            label={t("Naqsha: nishan lagane ke liye dabayein", "Map: press to put a pin")}
             pins={pins}
             onMove={(point) => {
               setPlace({ ...point, accuracy: null });
-              setPlaceNote("");
+              setPlaceNote(null);
             }}
             onFail={() => setMapFailed(true)}
           />
         )}
         <label className="field">
-          Qareeb ki mashhoor jagah
-          {landmarkNeeded && <span className="needed"> (zaroor likhein)</span>}
+          {t("Qareeb ki mashhoor jagah", "A known place nearby")}
+          {landmarkNeeded && (
+            <span className="needed"> {t("(zaroor likhein)", "(you must write this)")}</span>
+          )}
           <input
             type="text"
             value={nishani}
             maxLength={NISHANI_MAX}
-            placeholder="Jaise: Noori Masjid ke saamne wali gali"
+            placeholder={t(
+              "Jaise: Noori Masjid ke saamne wali gali",
+              "For example: street opposite Noori Masjid",
+            )}
             disabled={sending}
             onChange={(event) => setNishani(event.target.value)}
           />
@@ -261,7 +296,9 @@ export function ReportForm() {
 
       <ErrorNote error={error} />
       <button className="button" type="submit" disabled={sending}>
-        {sending ? "Bhej rahe hain, thora intezar karein" : "Bhejein"}
+        {sending
+          ? t("Bhej rahe hain, thora intezar karein", "Sending, please wait")
+          : t("Bhejein", "Send")}
       </button>
       </div>
     </form>
@@ -270,6 +307,7 @@ export function ReportForm() {
 
 /** Shows the photo already on the phone, so nothing has to download again. */
 function Sent({ pile, photo }: { pile: PublicPile; photo: string }) {
+  const t = useT();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
 
@@ -277,21 +315,21 @@ function Sent({ pile, photo }: { pile: PublicPile; photo: string }) {
     <div className="split split-pile">
       <div className="pair pair-one split-stay">
         <figure>
-          <img src={photo} alt="Aap ki bheji hui tasveer" />
+          <img src={photo} alt={t("Aap ki bheji hui tasveer", "The photo you sent")} />
         </figure>
       </div>
       <div className="panel dark">
         <h1 ref={heading} tabIndex={-1}>
-          Bhej diya
+          {t("Bhej diya", "Sent")}
         </h1>
         <p className="status">
           <Mark status={pile.status} />
         </p>
       {pile.volunteerOk ? (
         <>
-          <p>Ab madadgar isay dekh sakte hain.</p>
+          <p>{t("Ab madadgar isay dekh sakte hain.", "Volunteers can see it now.")}</p>
           <Link className="button" href="/piles">
-            Safai wali jagahein dekhein
+            {t("Safai wali jagahein dekhein", "See places to clean")}
           </Link>
         </>
       ) : (

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { shrinkPhoto } from "@/lib/browser";
+import { useT } from "@/lib/lang";
 
 export type Photo = { blob: Blob; url: string };
 
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function PhotoPicker({ photo, disabled, scanning = false, onPhoto, onBad }: Props) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
 
   async function pick(input: HTMLInputElement) {
@@ -53,7 +55,11 @@ export function PhotoPicker({ photo, disabled, scanning = false, onPhoto, onBad 
   const button = (
     <label className="button">
       {input("camera")}
-      {busy ? "Thora intezar karein" : photo ? "Tasveer badlein" : "Tasveer lein"}
+      {busy
+        ? t("Thora intezar karein", "Please wait")
+        : photo
+          ? t("Tasveer badlein", "Change photo")
+          : t("Tasveer lein", "Take a photo")}
     </label>
   );
 
@@ -61,7 +67,7 @@ export function PhotoPicker({ photo, disabled, scanning = false, onPhoto, onBad 
     <div className="shot">
       {photo ? (
         <div className={`shot-view ${scanning ? "scan" : ""}`}>
-          <img className="photo" src={photo.url} alt="Aap ki li hui tasveer" />
+          <img className="photo" src={photo.url} alt={t("Aap ki li hui tasveer", "The photo you took")} />
           {button}
         </div>
       ) : (
@@ -69,9 +75,14 @@ export function PhotoPicker({ photo, disabled, scanning = false, onPhoto, onBad 
       )}
       <label className="button button-quiet from-gallery">
         {input("gallery")}
-        Gallery se chunein
+        {t("Gallery se chunein", "Choose from gallery")}
       </label>
-      <p className="hint">Logon ke chehre aur gaari ka number tasveer mein na aayein.</p>
+      <p className="hint">
+        {t(
+          "Logon ke chehre aur gaari ka number tasveer mein na aayein.",
+          "Keep faces and car number plates out of the photo.",
+        )}
+      </p>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useLang, useT } from "@/lib/lang";
 import type { AiView, ItemId } from "@/lib/marks";
 import { HAAL_WORDS, SLIP_ITEM_WORDS, streetWords } from "@/lib/words";
 
@@ -11,6 +12,8 @@ type Props = {
 
 /** Two voices on one slip: what the volunteer says, and what the photo of the street says. */
 export function Slip({ saidLeft, ai, saved = false, brief = false }: Props) {
+  const t = useT();
+  const english = useLang().lang === "english";
   const street = ai && streetWords(ai);
   const shown = ai?.items.filter((item) => item.haal !== "not_present") ?? [];
 
@@ -19,9 +22,12 @@ export function Slip({ saidLeft, ai, saved = false, brief = false }: Props) {
       {shown.map(({ id, haal, wajah }) => (
         <li key={id}>
           <strong>
-            {SLIP_ITEM_WORDS[id]}: {HAAL_WORDS[id === "dhakkan" ? "dhakkan" : "aam"][haal]}
+            {t(...SLIP_ITEM_WORDS[id])}:{" "}
+            {t(...HAAL_WORDS[id === "dhakkan" ? "dhakkan" : "aam"][haal])}
           </strong>
-          {wajah && <span>{wajah}</span>}
+          {/* Gemini writes this itself, and only in Roman Urdu. */}
+          {wajah && english && <span className="hint">AI note, in Roman Urdu</span>}
+          {wajah && <span lang="ur-Latn">{wajah}</span>}
         </li>
       ))}
     </ul>
@@ -30,25 +36,37 @@ export function Slip({ saidLeft, ai, saved = false, brief = false }: Props) {
   return (
     <div className="slip paper">
       <p className="voice">
-        Madadgar kehta hai: <strong>{saidLeft.length ? "thora kaam baqi" : "ho gaya"}</strong>
+        {t("Madadgar kehta hai:", "The volunteer says:")}{" "}
+        <strong>
+          {saidLeft.length ? t("thora kaam baqi", "some work left") : t("ho gaya", "done")}
+        </strong>
       </p>
       {street && (
         <p className={street.clean ? "voice" : "voice voice-against"}>
-          Gali kehti hai: <strong>{street.words}</strong>
+          {t("Gali kehti hai:", "The street says:")} <strong>{t(...street.words)}</strong>
         </p>
       )}
       {!brief && list}
       {ai?.sameSpot === "unsure" && (
-        <p>Pakka nahi ke dono tasveerein aik hi jagah ki hain.</p>
+        <p>
+          {t(
+            "Pakka nahi ke dono tasveerein aik hi jagah ki hain.",
+            "Not sure that both photos show the same place.",
+          )}
+        </p>
       )}
       <p className="hint">
         {ai
-          ? `${saved ? "Pehle se mehfooz AI jawab." : "AI ne dono tasveerein dekh kar bataya."} AI se ghalti ho sakti hai.`
-          : "AI jaanch nahi hui"}
+          ? `${
+              saved
+                ? t("Pehle se mehfooz AI jawab.", "Saved AI answer.")
+                : t("AI ne dono tasveerein dekh kar bataya.", "The AI looked at both photos.")
+            } ${t("AI se ghalti ho sakti hai.", "AI can be wrong.")}`
+          : t("AI jaanch nahi hui", "Not checked by AI")}
       </p>
       {brief && list && (
         <details>
-          <summary>Poora jawab</summary>
+          <summary>{t("Poora jawab", "Full answer")}</summary>
           {list}
         </details>
       )}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HeatView } from "@/components/HeatView";
+import { Title } from "@/lib/lang";
 
 export const metadata: Metadata = { title: "Garmi aur pani | SaafProof" };
 
@@ -12,6 +13,7 @@ export default async function HeatPage({ searchParams }: Props) {
   const known = Math.abs(at.lat) <= 90 && Math.abs(at.lng) <= 180;
   return (
     <main>
+      <Title roman="Garmi aur pani" english="Heat and water" />
       <HeatView start={known ? at : null} />
     </main>
   );

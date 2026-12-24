@@ -3,8 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { useT } from "@/lib/lang";
 import flooded from "@/public/samples/gali-pani.jpg";
 import clean from "@/public/samples/saaf.jpg";
+import { LangButton } from "./LangButton";
 import { Logo } from "./Logo";
 
 // A square photo that covers the screen is as wide as the longer side of that screen.
@@ -15,6 +17,7 @@ const SIZES = "max(100vw, 100vh)";
  * scroll-craft publishes the progress as --sc-p, and home.css turns it into opacity and scale.
  */
 export function Story() {
+  const t = useT();
   const story = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -37,7 +40,7 @@ export function Story() {
     <section
       ref={story}
       className="story"
-      aria-label="Ye app kis masle ke liye hai"
+      aria-label={t("Ye app kis masle ke liye hai", "The problem this app is for")}
       data-sc-act="pin"
       data-sc-span="6"
     >
@@ -46,34 +49,34 @@ export function Story() {
           <Image src={clean} alt="" fill sizes={SIZES} preload fetchPriority="high" placeholder="blur" />
           <Image className="story-water" src={flooded} alt="" fill sizes={SIZES} loading="eager" />
         </div>
-        <p className="story-label">Misaali tasveer, AI se bani</p>
+        <p className="story-label">{t("Misaali tasveer, AI se bani", "Sample photo, made by AI")}</p>
         <div className="story-neel" aria-hidden="true" />
 
         <div className="story-line story-azan" data-sc-cue="0 0.16 0 0.35">
           <p>
             <span>
-              Azan ho gayi.
+              {t("Azan ho gayi.", "It is time to pray.")}
               <br />
-              Aap namaz ke liye nikle.
+              {t("Aap namaz ke liye nikle.", "You leave for the mosque.")}
             </span>
           </p>
         </div>
         <div className="story-line story-haal" data-sc-cue="0.192 0.352">
           <p>
-            <span>Aur gali ka ye haal hai.</span>
+            <span>{t("Aur gali ka ye haal hai.", "And this is your street.")}</span>
           </p>
         </div>
         <div className="story-line story-gutter" data-sc-cue="0.352 0.656 0.18 0.14">
           <p>
-            <span>Pair rakhein to cheentay.</span>
+            <span>{t("Pair rakhein to cheentay.", "Step in and it splashes you.")}</span>
           </p>
           <p className="story-second">
-            <span>Ruk jayein to jamaat nikal jaye.</span>
+            <span>{t("Ruk jayein to jamaat nikal jaye.", "Wait and you miss the prayer.")}</span>
           </p>
         </div>
         <div className="story-line story-suna" data-sc-cue="0.68 1 0.13 0">
-          <p>Phir suna: safai ho gayi.</p>
-          <p>Kya waqai?</p>
+          <p>{t("Phir suna: safai ho gayi.", "Then you hear: it was cleaned.")}</p>
+          <p>{t("Kya waqai?", "Really?")}</p>
         </div>
 
         <header className="story-top">
@@ -81,8 +84,9 @@ export function Story() {
             <Logo />
           </span>
           <Link className="story-skip" href="/report">
-            Seedha app kholein
+            {t("Seedha app kholein", "Go to the app")}
           </Link>
+          <LangButton />
         </header>
       </div>
     </section>

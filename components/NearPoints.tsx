@@ -1,15 +1,19 @@
 import { WALK_METRES, type NearPoint } from "@/lib/heat";
+import { useT } from "@/lib/lang";
 import { directionsUrl } from "@/lib/links";
-import { MASJID_NOTE, shortDistance } from "@/lib/words";
+import { MASJID_NOTE, pointName, shortDistance } from "@/lib/words";
 
 export function NearPoints({ points }: { points: NearPoint[] }) {
+  const t = useT();
   const water = points.find((point) => point.type === "pani");
   return (
     <>
       {(!water || water.distance > WALK_METRES) && (
         <p>
-          {water ? "Sab se qareeb pani bhi paidal door hai." : "Qareeb pani ka nishan nahi mila."}{" "}
-          <strong>Pani saath le kar jayein.</strong>
+          {water
+            ? t("Sab se qareeb pani bhi paidal door hai.", "Even the nearest water is a long walk.")
+            : t("Qareeb pani ka nishan nahi mila.", "No water point found nearby.")}{" "}
+          <strong>{t("Pani saath le kar jayein.", "Take water with you.")}</strong>
         </p>
       )}
       {points.length > 0 && (
@@ -20,25 +24,30 @@ export function NearPoints({ points }: { points: NearPoint[] }) {
                 <p>
                   <span className={`dot dot-${point.type}`} aria-hidden="true" />
                   <strong>
-                    {point.name}
-                    {point.type === "saya" && ", saya"}
+                    {t(...pointName(point))}
+                    {point.type === "saya" && t(", saya", ", shade")}
                   </strong>
-                  {point.type === "masjid" && <span className="hint">{MASJID_NOTE}</span>}
+                  {point.type === "masjid" && <span className="hint">{t(...MASJID_NOTE)}</span>}
                 </p>
-                <span>{shortDistance(point.distance)}</span>
+                <span>{t(...shortDistance(point.distance))}</span>
                 <a
                   className="button-quiet"
                   href={directionsUrl(point.lat, point.lng)}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label={`Raasta dekhein: ${point.name}`}
+                  aria-label={`${t("Raasta dekhein:", "Directions to")} ${t(...pointName(point))}`}
                 >
-                  Raasta
+                  {t("Raasta", "Directions")}
                 </a>
               </li>
             ))}
           </ul>
-          <p className="hint">OpenStreetMap se. Maujooda haalat ki tasdeeq nahi hui.</p>
+          <p className="hint">
+            {t(
+              "OpenStreetMap se. Maujooda haalat ki tasdeeq nahi hui.",
+              "From OpenStreetMap. Nobody has checked how these places are now.",
+            )}
+          </p>
         </>
       )}
     </>

@@ -5,6 +5,8 @@ import "./globals.css";
 import { BottomBar } from "@/components/BottomBar";
 import { InstallNote } from "@/components/InstallNote";
 import { SiteHeader } from "@/components/SiteHeader";
+import { LangProvider } from "@/lib/lang";
+import { LANG_SCRIPT } from "@/lib/lang-start";
 
 const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton" });
 
@@ -21,12 +23,18 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ur-Latn" className={anton.variable}>
+    // The script below may have changed lang before React starts.
+    <html lang="ur-Latn" className={anton.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LANG_SCRIPT }} />
+      </head>
       <body>
-        <SiteHeader />
-        {children}
-        <InstallNote />
-        <BottomBar />
+        <LangProvider>
+          <SiteHeader />
+          {children}
+          <InstallNote />
+          <BottomBar />
+        </LangProvider>
       </body>
     </html>
   );

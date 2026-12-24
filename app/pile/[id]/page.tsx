@@ -5,6 +5,7 @@ import { TryAgain } from "@/components/TryAgain";
 import { readTokenHash } from "@/lib/browser-token";
 import { connectDb } from "@/lib/db";
 import type { PileDetail } from "@/lib/kinds";
+import { Title } from "@/lib/lang";
 import { Pile, type PileRow } from "@/lib/models";
 import { toPileDetail } from "@/lib/piles";
 import { errorName } from "@/lib/server";
@@ -35,7 +36,8 @@ export default async function PilePage({ params }: { params: Promise<{ id: strin
   }
   return (
     <main>
-      <PileView pile={pile} />
+      <Title roman="Safai ki jagah" english="Place to clean" />
+      <PileView pile={pile} now={Date.now()} />
     </main>
   );
 }

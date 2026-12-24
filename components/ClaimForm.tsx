@@ -3,10 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type SubmitEvent } from "react";
 import { NAME_MAX, NAME_MIN } from "@/lib/kinds";
+import { useT } from "@/lib/lang";
 import { ERROR_WORDS, errorWords } from "@/lib/words";
 import { ErrorNote, type FormError } from "./ErrorNote";
 
 export function ClaimForm({ id }: { id: string }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -18,7 +20,7 @@ export function ClaimForm({ id }: { id: string }) {
   async function claim(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    if (name.trim().length < NAME_MIN) return setError({ text: ERROR_WORDS.name_missing });
+    if (name.trim().length < NAME_MIN) return setError({ words: ERROR_WORDS.name_missing });
     setSending(true);
     setError(null);
     try {
@@ -28,9 +30,9 @@ export function ClaimForm({ id }: { id: string }) {
         body: JSON.stringify({ name: name.trim() }),
         signal: AbortSignal.timeout(30_000),
       });
-      if (!response.ok) setError({ text: errorWords((await response.json()).error) });
+      if (!response.ok) setError({ words: errorWords((await response.json()).error) });
     } catch {
-      setError({ text: ERROR_WORDS.busy });
+      setError({ words: ERROR_WORDS.busy });
     } finally {
       setSending(false);
       // Also after an error: someone else may have it, or it worked and only the answer was lost.
@@ -41,30 +43,40 @@ export function ClaimForm({ id }: { id: string }) {
   if (!open) {
     return (
       <button className="button" type="button" onClick={() => setOpen(true)}>
-        Ye safai main karunga
+        {t("Ye safai main karunga", "I will clean this")}
       </button>
     );
   }
   return (
     <form onSubmit={claim} noValidate>
-      <p>Dastane aur joote pehnein. Toota sheesha, sui ya gutter ka pani nazar aaye to ruk jayein.</p>
+      <p>
+        {t(
+          "Dastane aur joote pehnein. Toota sheesha, sui ya gutter ka pani nazar aaye to ruk jayein.",
+          "Wear gloves and shoes. Stop if you see broken glass, a needle or sewer water.",
+        )}
+      </p>
       <label className="field">
-        Aap ka naam
+        {t("Aap ka naam", "Your name")}
         <input
           type="text"
           value={name}
           maxLength={NAME_MAX}
           autoFocus
           autoComplete="given-name"
-          placeholder="Jaise: Ali"
+          placeholder={t("Jaise: Ali", "For example: Ali")}
           disabled={busy}
           onChange={(event) => setName(event.target.value)}
         />
       </label>
-      <p className="hint">Sirf pehla naam likhein. Ye sab ko nazar aayega.</p>
+      <p className="hint">
+        {t(
+          "Sirf pehla naam likhein. Ye sab ko nazar aayega.",
+          "Write only your first name. Everyone will see it.",
+        )}
+      </p>
       <ErrorNote error={error} />
       <button className="button" type="submit" disabled={busy}>
-        {busy ? "Thora intezar karein" : "Haan, main karunga"}
+        {busy ? t("Thora intezar karein", "Please wait") : t("Haan, main karunga", "Yes, I will")}
       </button>
     </form>
   );

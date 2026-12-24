@@ -1,10 +1,14 @@
+"use client";
+
 import type { PileDetail } from "@/lib/kinds";
+import { useT } from "@/lib/lang";
 import { directionsUrl } from "@/lib/links";
 import {
   KIND_WORDS,
   STATUS_WORDS,
   hoursLeftWords,
   leftWords,
+  placeWords,
   streetWords,
   timeWords,
 } from "@/lib/words";
@@ -17,7 +21,11 @@ import { Mark } from "./Mark";
 import { Slip } from "./Slip";
 import { StreetMap } from "./StreetMap";
 
-export function PileView({ pile }: { pile: PileDetail }) {
+/** `now` comes from the server, so both sides write the same "2 ghante pehle". */
+type Props = { pile: PileDetail; now: number };
+
+export function PileView({ pile, now }: Props) {
+  const t = useT();
   const last = pile.attempts.at(-1);
   const hasPoint = pile.lat !== null && pile.lng !== null;
   // Not where people must keep their hands off, and not once it is clean.
@@ -29,34 +37,38 @@ export function PileView({ pile }: { pile: PileDetail }) {
       <div className="split split-pile">
         <div className={`pair split-stay ${last ? "" : "pair-one"}`}>
           <figure>
-            <img src={pile.photoUrl} alt={last ? "Safai se pehle" : KIND_WORDS[pile.kind]} />
-            {last && <figcaption className="cap">Pehle</figcaption>}
+            <img src={pile.photoUrl} alt={last ? t("Safai se pehle", "Before cleaning") : t(...KIND_WORDS[pile.kind])} />
+            {last && <figcaption className="cap">{t("Pehle", "Before")}</figcaption>}
           </figure>
           {last && (
             <figure>
               {/* The key stops the previous attempt's photo from staying while this one loads. */}
-              <img key={last.photoUrl} src={last.photoUrl} alt="Safai ke baad" />
-              <figcaption className="cap">Baad mein</figcaption>
+              <img key={last.photoUrl} src={last.photoUrl} alt={t("Safai ke baad", "After cleaning")} />
+              <figcaption className="cap">{t("Baad mein", "After")}</figcaption>
             </figure>
           )}
-          {pile.demo && <span className="cap cap-credit">Misaali tasveer, AI se bani</span>}
+          {pile.demo && (
+            <span className="cap cap-credit">
+              {t("Misaali tasveer, AI se bani", "Sample photo, made by AI")}
+            </span>
+          )}
         </div>
 
         {/* A clean-up that is mine becomes a form, and forms are white. */}
         <div className={`panel ${pile.claim?.mine ? "paper" : "dark"}`}>
-          <h1>{pile.nishani || KIND_WORDS[pile.kind]}</h1>
+          <h1>{t(...placeWords(pile))}</h1>
           <p className="status" role="status">
             <Mark status={pile.status} />
-            {pile.demo && <span className="mark mark-demo">Misaali</span>}
+            {pile.demo && <span className="mark mark-demo">{t("Misaali", "Sample")}</span>}
           </p>
           {/* With an answer from Gemini the slip already says what is left. */}
           {pile.left.length > 0 && !last?.ai && (
             <p>
-              <strong>Abhi baqi hai:</strong> {leftWords(pile.left)}
+              <strong>{t("Abhi baqi hai:", "Still there:")}</strong> {t(...leftWords(pile.left))}
             </p>
           )}
           {last && !pile.claim?.mine && <Slip saidLeft={last.saidLeft} ai={last.ai} brief />}
-          <Action pile={pile} />
+          <Action pile={pile} now={now} />
         </div>
       </div>
 
@@ -64,7 +76,7 @@ export function PileView({ pile }: { pile: PileDetail }) {
         <div className="stack">
           {showReuse && (
             <section aria-labelledby="reuse-title">
-              <h2 id="reuse-title">Dobara kaam aa sakta hai</h2>
+              <h2 id="reuse-title">{t("Dobara kaam aa sakta hai", "Can be recycled")}</h2>
               <ul className="reuse">
                 {pile.recyclables.map((item) => (
                   <li key={item.name}>
@@ -72,26 +84,39 @@ export function PileView({ pile }: { pile: PileDetail }) {
                   </li>
                 ))}
               </ul>
-              <p className="hint">Inhein alag theli mein rakhein aur kabari ko dein.</p>
+              <p className="hint">
+                {t(
+                  "Inhein alag theli mein rakhein aur kabari ko dein.",
+                  "Put these in a separate bag and give them to a scrap dealer.",
+                )}
+              </p>
             </section>
           )}
           <section aria-labelledby="past-title">
-            <h2 id="past-title">Ab tak kya hua</h2>
+            <h2 id="past-title">{t("Ab tak kya hua", "What happened so far")}</h2>
             <ol className="past">
-              <li>Kachra dikhaya gaya, {timeWords(pile.createdAt).toLowerCase()}</li>
+              <li>
+                {t("Kachra dikhaya gaya", "Garbage was reported")},{" "}
+                {t(...timeWords(pile.createdAt, now)).toLowerCase()}
+              </li>
               {pile.attempts.map((attempt) => (
                 <li key={attempt.at}>
                   <p>
-                    <strong>{attempt.name}</strong> ne safai ki, {timeWords(attempt.at).toLowerCase()}
+                    <strong>{attempt.name}</strong> {t("ne safai ki", "cleaned here")},{" "}
+                    {t(...timeWords(attempt.at, now)).toLowerCase()}
                   </p>
                   <p>
                     <Mark status={attempt.result} />
                   </p>
-                  {attempt.left.length > 0 && <p>Baqi reh gaya: {leftWords(attempt.left)}</p>}
+                  {attempt.left.length > 0 && (
+                    <p>
+                      {t("Baqi reh gaya:", "Left behind:")} {t(...leftWords(attempt.left))}
+                    </p>
+                  )}
                   <p className="hint">
                     {attempt.ai
-                      ? `Gali kehti hai: ${streetWords(attempt.ai).words}`
-                      : "AI jaanch nahi hui"}
+                      ? `${t("Gali kehti hai:", "The street says:")} ${t(...streetWords(attempt.ai).words)}`
+                      : t("AI jaanch nahi hui", "Not checked by AI")}
                   </p>
                 </li>
               ))}
@@ -101,16 +126,16 @@ export function PileView({ pile }: { pile: PileDetail }) {
 
         {hasPoint && (
           <section aria-labelledby="place-title">
-            <h2 id="place-title">Jagah</h2>
+            <h2 id="place-title">{t("Jagah", "Place")}</h2>
             <StreetMap
-              label="Naqsha: ye jagah"
+              label={t("Naqsha: ye jagah", "Map: this place")}
               pins={[
                 {
                   id: pile.id,
                   lat: pile.lat!,
                   lng: pile.lng!,
-                  title: pile.nishani || KIND_WORDS[pile.kind],
-                  note: STATUS_WORDS[pile.status],
+                  title: t(...placeWords(pile)),
+                  note: t(...STATUS_WORDS[pile.status]),
                   look: pile.status,
                 },
               ]}
@@ -121,7 +146,7 @@ export function PileView({ pile }: { pile: PileDetail }) {
               target="_blank"
               rel="noreferrer"
             >
-              Raasta dekhein
+              {t("Raasta dekhein", "Get directions")}
             </a>
           </section>
         )}
@@ -130,12 +155,15 @@ export function PileView({ pile }: { pile: PileDetail }) {
   );
 }
 
-function Action({ pile }: { pile: PileDetail }) {
+function Action({ pile, now }: Props) {
+  const t = useT();
   if (!pile.volunteerOk) return <AuthorityHelp pile={pile} />;
   if (pile.status === "saaf") {
     return (
       <p>
-        <strong>Shukriya, {pile.attempts.at(-1)?.name}.</strong>
+        <strong>
+          {t("Shukriya", "Thank you")}, {pile.attempts.at(-1)?.name}.
+        </strong>
       </p>
     );
   }
@@ -143,8 +171,9 @@ function Action({ pile }: { pile: PileDetail }) {
     return (
       <>
         <p>
-          <strong>Ye safai aap ke naam hai.</strong> Aap ke paas abhi{" "}
-          {hoursLeftWords(pile.claim.until)} hain.
+          <strong>{t("Ye safai aap ke naam hai.", "This clean-up is yours.")}</strong>{" "}
+          {t("Aap ke paas abhi", "You have")} {t(...hoursLeftWords(pile.claim.until, now))}{" "}
+          {t("hain.", "left.")}
         </p>
         <DoneForm id={pile.id} />
       </>
@@ -153,13 +182,16 @@ function Action({ pile }: { pile: PileDetail }) {
   if (pile.claim) {
     return (
       <p>
-        <strong>Madadgar: {pile.claim.name}.</strong> Agar {hoursLeftWords(pile.claim.until)} mein
-        safai na hui to koi aur le sakega.
+        <strong>
+          {t("Madadgar:", "Volunteer:")} {pile.claim.name}.
+        </strong>{" "}
+        {t("Agar", "If it is not cleaned in")} {t(...hoursLeftWords(pile.claim.until, now))}
+        {t(" mein safai na hui to koi aur le sakega.", ", someone else can take it.")}
       </p>
     );
   }
   return (
-    <section aria-label="Ye safai lein">
+    <section aria-label={t("Ye safai lein", "Take this clean-up")}>
       <ClaimHeat
         at={pile.lat !== null && pile.lng !== null ? { lat: pile.lat, lng: pile.lng } : null}
       />

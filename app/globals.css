@@ -46,6 +46,11 @@
   color: var(--neel-gehra);
 }
 
+/* For a moment, only in English: the words are still being changed. See lib/lang-start.ts */
+html[data-wait] body {
+  visibility: hidden;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -194,11 +199,15 @@ p {
   outline-offset: 3px;
 }
 
-/* Top of every page on a computer. On a phone only the home page has it. */
+/* Top of every page. On a phone only the name and the language button. */
 .site-header {
-  display: none;
+  /* Above the page, or the tall box of the heat number would catch the taps. */
+  position: relative;
+  z-index: 20;
+  display: flex;
   align-items: center;
-  height: 60px;
+  justify-content: space-between;
+  height: 52px;
   padding: 0 var(--side);
   background: var(--safed);
   /* A thin line, drawn inside so that it takes no room */
@@ -206,7 +215,27 @@ p {
 }
 
 .site-header-home {
-  display: flex;
+  height: 60px;
+}
+
+/* The language button */
+.lang {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--neel);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lang:hover {
+  text-decoration-thickness: 4px;
 }
 
 .logo {
@@ -634,7 +663,7 @@ section > fieldset {
   grid-template-columns: 1fr 1fr;
   gap: 3px;
   /* Small enough that the button under the slip is on the first screen of a phone. */
-  height: clamp(180px, 26svh, 480px);
+  height: clamp(150px, 26svh - 52px, 480px);
 }
 
 .pair-one {
@@ -1105,7 +1134,6 @@ body:has(.install:not(.install-home)) {
     position: sticky;
     top: 0;
     z-index: 20;
-    display: flex;
     gap: 36px;
     height: var(--top);
   }

@@ -49,7 +49,6 @@
   position: absolute;
   inset: 0 0 auto;
   display: flex;
-  justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
 }
@@ -60,6 +59,14 @@
   border-radius: 6px;
   background: var(--safed);
   color: var(--neel);
+}
+
+.story-top .logo {
+  margin-right: auto;
+}
+
+.story-top .lang {
+  text-decoration: none;
 }
 
 .story-skip {
@@ -79,6 +86,19 @@
   .story-top .logo svg {
     width: 26px;
     height: 26px;
+  }
+}
+
+/* All three do not fit on one line of a phone, so the link goes under the language button. */
+@media (max-width: 519px) {
+  .story-top {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .story-skip {
+    order: 1;
+    margin-left: auto;
   }
 }
 
@@ -132,6 +152,13 @@
 .story-haal,
 .story-gutter {
   top: 92px;
+}
+
+@media (max-width: 519px) {
+  .story-haal,
+  .story-gutter {
+    top: 130px;
+  }
 }
 
 .story-gutter {
@@ -201,6 +228,16 @@
   .story-label {
     top: 70px;
     bottom: auto;
+  }
+
+  @media (max-width: 519px) {
+    .story-line {
+      padding-top: 160px;
+    }
+
+    .story-label {
+      top: 122px;
+    }
   }
 }
 
