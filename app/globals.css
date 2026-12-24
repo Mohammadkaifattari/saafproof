@@ -460,6 +460,10 @@ fieldset {
 }
 
 /* List of places */
+.split-list > .dark {
+  min-height: calc(100svh - var(--bar));
+}
+
 .list-top {
   padding: 26px var(--side) 18px;
 }
@@ -571,7 +575,8 @@ fieldset {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3px;
-  height: clamp(200px, 34svh, 480px);
+  /* Small enough that the button under the slip is on the first screen of a phone. */
+  height: clamp(180px, 26svh, 480px);
 }
 
 .pair-one {
@@ -605,7 +610,7 @@ fieldset {
 }
 
 .panel {
-  padding: 20px var(--side) 28px;
+  padding: 18px var(--side) 28px;
 }
 
 .panel h1 {
@@ -614,13 +619,13 @@ fieldset {
 }
 
 .panel .status {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 /* Slip: two voices on one piece of paper, torn at both ends */
 .slip {
   margin: 0 0 16px;
-  padding: 20px 22px 16px;
+  padding: 18px 22px 14px;
   -webkit-mask:
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 51% repeat-x,
     conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 51% repeat-x;
@@ -947,6 +952,12 @@ form .voice-against strong {
 
 .bottom-bar a:focus-visible {
   outline-offset: -6px;
+}
+
+@media (min-width: 600px) and (max-width: 899px) {
+  .pair {
+    height: clamp(320px, 42svh, 480px);
+  }
 }
 
 @media (min-width: 900px) {

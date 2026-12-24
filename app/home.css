@@ -67,6 +67,19 @@
   align-items: center;
   font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  .story-top .logo {
+    gap: 8px;
+    font-size: 1.25rem;
+  }
+
+  .story-top .logo svg {
+    width: 26px;
+    height: 26px;
+  }
 }
 
 .story-label {

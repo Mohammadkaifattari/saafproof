@@ -5,7 +5,8 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import flooded from "@/public/samples/gali-pani.jpg";
 import clean from "@/public/samples/saaf.jpg";
 
-const SIZES = "(max-width: 899px) max(100vw, 392px), max(100vw, 100vh)";
+// The same as in the story, so these two photos are already on the phone.
+const SIZES = "max(100vw, 100vh)";
 
 /** Two photos of one lane on top of each other. The line between them moves by finger or key. */
 export function Compare({ children }: { children: ReactNode }) {

@@ -2,6 +2,7 @@
 // running this again resets the same three. Run it with: npm run misaali
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { GoogleGenAI } from "@google/genai";
 import { v2 as cloudinary } from "cloudinary";
 import mongoose from "mongoose";
 
@@ -25,14 +26,16 @@ async function photo(name) {
     overwrite: false,
     timeout: 30_000,
   });
-  return { publicId, sha256 };
+  return { publicId, sha256, bytes };
 }
 
 const hoursAgo = (hours) => new Date(Date.now() - hours * 3_600_000);
 
 const [dirty, someLeft, clean] = await Promise.all(["kachra", "thora-baqi", "saaf"].map(photo));
 
-// What Gemini really answered about these photos on 25 December 2026. Not written by hand.
+// What Gemini really answered on 25 December 2026 about the first photos, which had drawn garbage.
+// Not written by hand, and only ever used for exactly those photos.
+const DRAWN = ["ef39cf6975abf0e2", "1f732046e318e6e7", "076b8e4c2d735b62"];
 const sawSomeLeft = {
   sameSpot: "yes",
   items: [
@@ -60,14 +63,82 @@ const sawClean = {
   ],
 };
 
+const IDS = ["kachra", "raakh", "pani", "gaad", "janwar", "dhakkan"];
+const HAALS = ["resolved", "remaining", "not_visible", "not_present"];
+const text = (...values) => ({ type: "string", ...(values.length && { enum: values }) });
+const object = (properties) => ({
+  type: "object",
+  properties,
+  required: Object.keys(properties),
+});
+const answerShape = object({
+  same_spot: text("yes", "no", "unsure"),
+  photo_quality: text("clear", "blurry"),
+  items: {
+    type: "array",
+    minItems: IDS.length,
+    maxItems: IDS.length,
+    items: object({ id: text(...IDS), haal: text(...HAALS), wajah: text() }),
+  },
+});
+
+/** Asks Gemini about new photos. Undefined without an answer: the slip then says so. */
+async function askGemini(before, after) {
+  const prompt = await readFile(new URL("../system-prompt.txt", import.meta.url), "utf8");
+  const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+  const jpeg = ({ bytes }) => ({
+    inlineData: { mimeType: "image/jpeg", data: bytes.toString("base64") },
+  });
+  for (const model of (env.GEMINI_MODEL ?? "").split(",").map((name) => name.trim())) {
+    try {
+      const reply = await ai.models.generateContent({
+        model,
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: "BEFORE photo:" }, jpeg(before), { text: "AFTER photo:" }, jpeg(after)],
+          },
+        ],
+        config: {
+          systemInstruction: prompt,
+          responseMimeType: "application/json",
+          responseJsonSchema: answerShape,
+          thinkingConfig: { thinkingLevel: "HIGH" },
+          abortSignal: AbortSignal.timeout(45_000),
+        },
+      });
+      const { same_spot: sameSpot, items } = JSON.parse(reply.text ?? "");
+      if (new Set(items.map((item) => item.id)).size !== IDS.length) throw new Error("item");
+      return { sameSpot, items };
+    } catch (error) {
+      console.warn(`${model}: koi jawab nahi`, error.status ?? error.name);
+    }
+  }
+}
+
+const drawn = [dirty, someLeft, clean].every((photo, i) => photo.sha256.startsWith(DRAWN[i]));
+const [seenSomeLeft, seenClean] = drawn
+  ? [sawSomeLeft, sawClean]
+  : await Promise.all([askGemini(dirty, someLeft), askGemini(dirty, clean)]);
+
+// A sample whose status and slip disagree would be a lie, so nothing is saved then.
+const garbage = (seen) => seen?.items.find((item) => item.id === "kachra").haal;
+if (seenSomeLeft && garbage(seenSomeLeft) !== "remaining") {
+  throw new Error("thora-baqi.jpg: Gemini ko bacha hua kachra nazar nahi aaya");
+}
+if (seenClean && (seenClean.sameSpot === "no" || garbage(seenClean) !== "resolved")) {
+  throw new Error("saaf.jpg: Gemini ko gali saaf nahi lagi");
+}
+
+const stored = ({ publicId, sha256 }) => ({ publicId, sha256 });
 const said = [{ id: "kachra", haal: "resolved" }];
 const firstTry = (at) => ({
   at,
   name: "Ali",
-  photo: someLeft,
+  photo: stored(someLeft),
   items: said,
   result: "adhoora",
-  ai: sawSomeLeft,
+  ...(seenSomeLeft && { ai: seenSomeLeft }),
 });
 
 const report = (id, status, nishani, [lng, lat], createdAt, attempts) => ({
@@ -82,7 +153,7 @@ const report = (id, status, nishani, [lng, lat], createdAt, attempts) => ({
   volunteerOk: true,
   loc: { type: "Point", coordinates: [lng, lat] },
   nishani,
-  photo: dirty,
+  photo: stored(dirty),
   status,
   attempts,
   demo: true,
@@ -99,10 +170,10 @@ const reports = [
     {
       at: hoursAgo(22),
       name: "Sana",
-      photo: clean,
+      photo: stored(clean),
       items: said,
       result: "saaf",
-      ai: sawClean,
+      ...(seenClean && { ai: seenClean }),
     },
   ]),
 ];
@@ -117,5 +188,6 @@ await piles.bulkWrite(
     replaceOne: { filter: { _id: row._id }, replacement: row, upsert: true },
   })),
 );
+console.log(`AI ke asli jawab: ${[seenSomeLeft, seenClean].filter(Boolean).length} / 2`);
 console.log(`Misaali reports: ${await piles.countDocuments({ demo: true })}`);
 await mongoose.disconnect();
