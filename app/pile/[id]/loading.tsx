@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <main>
+    <main className="page">
       <p role="status">Thora intezar karein</p>
     </main>
   );

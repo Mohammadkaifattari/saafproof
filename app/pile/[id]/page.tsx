@@ -26,5 +26,16 @@ async function loadPile(id: string): Promise<PileDetail | null | "failed"> {
 export default async function PilePage({ params }: { params: Promise<{ id: string }> }) {
   const pile = await loadPile((await params).id);
   if (pile === null) notFound();
-  return <main>{pile === "failed" ? <TryAgain /> : <PileView pile={pile} />}</main>;
+  if (pile === "failed") {
+    return (
+      <main className="page">
+        <TryAgain />
+      </main>
+    );
+  }
+  return (
+    <main>
+      <PileView pile={pile} />
+    </main>
+  );
 }

@@ -14,7 +14,6 @@ import {
 import { ERROR_WORDS, KIND_WORDS, errorWords, type ErrorCode } from "@/lib/words";
 import { AuthorityHelp } from "./AuthorityHelp";
 import { ErrorNote, type FormError } from "./ErrorNote";
-import { Kerb } from "./Kerb";
 import { LookNote, type LookState } from "./LookNote";
 import { Mark } from "./Mark";
 import { PhotoPicker, usePhoto, type Photo } from "./PhotoPicker";
@@ -145,18 +144,9 @@ export function ReportForm() {
   if (sent && photo) return <Sent pile={sent} photo={photo.url} />;
 
   return (
-    <form onSubmit={send} noValidate>
-      <h1>Kachra dikhayein</h1>
-      <Kerb
-        steps={[
-          { name: "Tasveer", done: photo !== null },
-          { name: "Kya hai", done: kind !== null },
-          { name: "Jagah", done: placeDone },
-        ]}
-      />
-
-      <section aria-labelledby="photo-title">
-        <h2 id="photo-title">Kachre ki tasveer</h2>
+    <form className="split split-report" onSubmit={send} noValidate>
+      <div className="report-photo dark split-stay">
+        <h1 className={photo ? "sr-only" : undefined}>Kachra dikhayein</h1>
         <PhotoPicker
           photo={photo}
           disabled={sending}
@@ -164,8 +154,9 @@ export function ReportForm() {
           onPhoto={changePhoto}
           onBad={() => showError("photo_bad")}
         />
-      </section>
+      </div>
 
+      <div className="report-form">
       <LookNote
         look={look}
         dropped={dropped}
@@ -222,15 +213,17 @@ export function ReportForm() {
       </fieldset>
 
       <section aria-labelledby="place-title">
-        <h2 id="place-title">Jagah</h2>
-        <button
-          type="button"
-          className="button button-quiet"
-          onClick={takeMyPlace}
-          disabled={placeBusy || sending}
-        >
-          {placeBusy ? "Thora intezar karein" : "Main yahin hoon"}
-        </button>
+        <div className="place-top">
+          <h2 id="place-title">Kahan hai?</h2>
+          <button
+            type="button"
+            className="button button-quiet"
+            onClick={takeMyPlace}
+            disabled={placeBusy || sending}
+          >
+            {placeBusy ? "Thora intezar karein" : "Main yahin hoon"}
+          </button>
+        </div>
         <p className="hint" role="status">
           {placeNote ||
             (place === null
@@ -270,6 +263,7 @@ export function ReportForm() {
       <button className="button" type="submit" disabled={sending}>
         {sending ? "Bhej rahe hain, thora intezar karein" : "Bhejein"}
       </button>
+      </div>
     </form>
   );
 }
@@ -280,14 +274,19 @@ function Sent({ pile, photo }: { pile: PublicPile; photo: string }) {
   useEffect(() => heading.current?.focus(), []);
 
   return (
-    <div className="sent">
-      <h1 ref={heading} tabIndex={-1}>
-        Bhej diya
-      </h1>
-      <img className="photo" src={photo} alt="Aap ki bheji hui tasveer" />
-      <p>
-        <Mark status={pile.status} />
-      </p>
+    <div className="split split-pile">
+      <div className="pair pair-one dark split-stay">
+        <figure>
+          <img src={photo} alt="Aap ki bheji hui tasveer" />
+        </figure>
+      </div>
+      <div className="panel dark">
+        <h1 ref={heading} tabIndex={-1}>
+          Bhej diya
+        </h1>
+        <p className="status">
+          <Mark status={pile.status} />
+        </p>
       {pile.volunteerOk ? (
         <>
           <p>Ab madadgar isay dekh sakte hain.</p>
@@ -298,6 +297,7 @@ function Sent({ pile, photo }: { pile: PublicPile; photo: string }) {
       ) : (
         <AuthorityHelp pile={pile} />
       )}
+      </div>
     </div>
   );
 }

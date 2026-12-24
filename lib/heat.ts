@@ -10,6 +10,9 @@ export function levelOf(feels: number): Level {
   return "khatra";
 }
 
+/** Water further than this is too far to walk to in the heat. */
+export const WALK_METRES = 1000;
+
 /** Shown only behind the demo switch and always labelled. Never live weather. */
 export const DEMO_FEELS = 43;
 

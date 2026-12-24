@@ -103,7 +103,7 @@ export async function deletePhoto(publicId: string) {
 export function photoUrl(publicId: string, size: "full" | "thumb" = "full"): string {
   const shape =
     size === "thumb"
-      ? { width: 224, height: 224, crop: "fill" }
+      ? { width: 336, height: 336, crop: "fill" }
       : { width: 1024, height: 1024, crop: "limit" };
   return client().url(publicId, {
     type: "authenticated",

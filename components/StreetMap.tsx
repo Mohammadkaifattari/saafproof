@@ -1,6 +1,6 @@
 "use client";
 
-import type { DivIcon, LayerGroup, Map as LeafletMap } from "leaflet";
+import type { DivIcon, LayerGroup, Map as LeafletMap, Marker } from "leaflet";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import type { Point } from "@/lib/browser";
@@ -16,6 +16,8 @@ type Props = {
   label: string;
   pins: MapPin[];
   me?: Point | null;
+  /** The pin with this id is drawn bigger. */
+  active?: string | null;
   /** When given, a tap or a drag moves the single pin. */
   onMove?: (point: Point) => void;
   /** When given, a tap reports the place and the pins stay where they are. */
@@ -25,8 +27,9 @@ type Props = {
 
 type Loaded = { L: typeof import("leaflet"); map: LeafletMap; layer: LayerGroup };
 
-export function StreetMap({ label, pins, me, onMove, onTap, onFail }: Props) {
+export function StreetMap({ label, pins, me, active = null, onMove, onTap, onFail }: Props) {
   const box = useRef<HTMLDivElement>(null);
+  const markers = useRef(new Map<string, Marker>());
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const move = useEffectEvent((point: Point) => (onMove ?? onTap)?.(point));
   const failed = useEffectEvent(() => onFail?.());
@@ -74,6 +77,7 @@ export function StreetMap({ label, pins, me, onMove, onTap, onFail }: Props) {
     if (!loaded) return;
     const { L, map, layer } = loaded;
     layer.clearLayers();
+    markers.current.clear();
     const icon = (look?: MapPin["look"]): DivIcon =>
       L.divIcon({
         className: `map-pin ${look ? `map-pin-${look}` : ""}`,
@@ -89,6 +93,7 @@ export function StreetMap({ label, pins, me, onMove, onTap, onFail }: Props) {
         title: pin.title,
         alt: pin.title,
       }).addTo(layer);
+      markers.current.set(pin.id, marker);
       if (canMove) {
         marker.on("dragend", () => {
           const { lat, lng } = marker.getLatLng().wrap();
@@ -115,7 +120,7 @@ export function StreetMap({ label, pins, me, onMove, onTap, onFail }: Props) {
         radius: 8,
         color: "#fff",
         weight: 3,
-        fillColor: "#0b5f5d",
+        fillColor: "#06222a",
         fillOpacity: 1,
       })
         .bindTooltip("Aap yahan hain")
@@ -129,6 +134,13 @@ export function StreetMap({ label, pins, me, onMove, onTap, onFail }: Props) {
       map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 16 });
     }
   }, [loaded, pins, me, canMove]);
+
+  useEffect(() => {
+    for (const [id, marker] of markers.current) {
+      marker.getElement()?.classList.toggle("map-pin-big", id === active);
+      marker.setZIndexOffset(id === active ? 1000 : 0);
+    }
+  }, [loaded, pins, active]);
 
   return <div ref={box} className="street-map" role="region" aria-label={label} />;
 }

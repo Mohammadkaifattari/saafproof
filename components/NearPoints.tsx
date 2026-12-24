@@ -1,15 +1,13 @@
-import type { NearPoint } from "@/lib/heat";
+import { WALK_METRES, type NearPoint } from "@/lib/heat";
 import { directionsUrl } from "@/lib/links";
-import { MASJID_NOTE, POINT_WORDS, distanceWords } from "@/lib/words";
-
-const WALK_METRES = 1000;
+import { MASJID_NOTE, shortDistance } from "@/lib/words";
 
 export function NearPoints({ points }: { points: NearPoint[] }) {
   const water = points.find((point) => point.type === "pani");
   return (
     <>
       {(!water || water.distance > WALK_METRES) && (
-        <p className="note">
+        <p>
           {water ? "Sab se qareeb pani bhi paidal door hai." : "Qareeb pani ka nishan nahi mila."}{" "}
           <strong>Pani saath le kar jayein.</strong>
         </p>
@@ -19,19 +17,17 @@ export function NearPoints({ points }: { points: NearPoint[] }) {
           <ul className="points">
             {points.map((point) => (
               <li key={`${point.type}${point.lat}${point.lng}`}>
-                <span className={`mark mark-${point.type}`}>{POINT_WORDS[point.type]}</span>
                 <p>
-                  <strong>{point.name}</strong>
-                  <br />
-                  {point.type === "masjid" && (
-                    <>
-                      {MASJID_NOTE}
-                      <br />
-                    </>
-                  )}
-                  {distanceWords(point.distance)}
+                  <span className={`dot dot-${point.type}`} aria-hidden="true" />
+                  <strong>
+                    {point.name}
+                    {point.type === "saya" && ", saya"}
+                  </strong>
+                  {point.type === "masjid" && <span className="hint">{MASJID_NOTE}</span>}
                 </p>
+                <span>{shortDistance(point.distance)}</span>
                 <a
+                  className="button-quiet"
                   href={directionsUrl(point.lat, point.lng)}
                   target="_blank"
                   rel="noreferrer"

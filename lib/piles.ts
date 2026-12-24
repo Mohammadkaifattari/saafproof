@@ -54,7 +54,8 @@ export function toPublicPile(row: PileRow & { distance?: number }): PublicPile {
     accuracy: row.accuracy ?? null,
     nishani: row.nishani,
     photoUrl: photoUrl(publicId),
-    thumbUrl: photoUrl(publicId, "thumb"),
+    // The list shows how the place looks now, so the newest photo.
+    thumbUrl: photoUrl(last?.photo?.publicId ?? publicId, "thumb"),
     distance: row.distance ?? null,
     createdAt: row.createdAt.toISOString(),
     demo: row.demo,

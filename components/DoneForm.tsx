@@ -12,7 +12,6 @@ import {
 } from "@/lib/marks";
 import { ERROR_WORDS, errorWords, type ErrorCode } from "@/lib/words";
 import { ErrorNote, type FormError } from "./ErrorNote";
-import { Kerb } from "./Kerb";
 import { Looking } from "./Looking";
 import { Mark } from "./Mark";
 import { PhotoPicker, usePhoto } from "./PhotoPicker";
@@ -25,6 +24,31 @@ const EXTRAS: { id: ItemId; words: string }[] = [
   { id: "janwar", words: "Mara hua janwar" },
   { id: "dhakkan", words: "Neeche se khula gutter nikla" },
 ];
+
+type CompareReply = { view?: AiView; saved?: boolean; error?: string };
+
+/**
+ * On a weak connection Gemini's answer can be lost on the way back. The server keeps every
+ * answer, so asking a second time brings it at once.
+ */
+async function askToCompare(id: string, photo: Blob): Promise<CompareReply> {
+  const ask = async (ms: number): Promise<CompareReply> => {
+    const body = new FormData();
+    body.set("photo", photo, "baad.jpg");
+    const response = await fetch(`/api/piles/${id}/compare`, {
+      method: "POST",
+      body,
+      signal: AbortSignal.timeout(ms),
+    });
+    return response.json();
+  };
+  try {
+    return await ask(35_000);
+  } catch {
+    await new Promise((done) => setTimeout(done, 1_500));
+    return ask(50_000);
+  }
+}
 
 /** From the new photo, to Gemini comparing it, to its slip. Marked by hand when Gemini is away. */
 type Stage =
@@ -67,27 +91,20 @@ export function DoneForm({ id }: { id: string }) {
 
   async function compare() {
     if (!photo) return showError("photo_missing");
-    const body = new FormData();
-    body.set("photo", photo.blob, "baad.jpg");
     setStage({ name: "looking" });
     setError(null);
     try {
-      const response = await fetch(`/api/piles/${id}/compare`, {
-        method: "POST",
-        body,
-        signal: AbortSignal.timeout(65_000),
-      });
-      const reply = await response.json();
-      if (response.ok && reply.view.sameSpot !== "no") {
+      const { view, saved = false, error: code } = await askToCompare(id, photo.blob);
+      if (view && view.sameSpot !== "no") {
         // Pressing "Safai ho gayi" was the volunteer's own word.
         setClean(true);
-        return setStage({ name: "slip", view: reply.view, saved: reply.saved });
+        return setStage({ name: "slip", view, saved });
       }
-      if (reply.error === "ai_busy") return setStage({ name: "manual" });
+      if (code === "ai_busy") return setStage({ name: "manual" });
       setStage({ name: "photo" });
-      if (response.ok) return showError("other_place");
-      setError({ text: errorWords(reply.error) });
-      if (reply.error === "claim_lost") startRefresh(() => router.refresh());
+      if (view) return showError("other_place");
+      setError({ text: errorWords(code) });
+      if (code === "claim_lost") startRefresh(() => router.refresh());
     } catch {
       setStage({ name: "photo" });
       showError("busy");
@@ -131,13 +148,7 @@ export function DoneForm({ id }: { id: string }) {
   const already = remainingIds(seen);
 
   return (
-    <form onSubmit={submit} noValidate>
-      <Kerb
-        steps={[
-          { name: "Nayi tasveer", done: photo !== null },
-          { name: "Kya bacha", done: clean !== null },
-        ]}
-      />
+    <form className="done-form" onSubmit={submit} noValidate>
       <section aria-labelledby="after-title">
         <h2 id="after-title">Safai ke baad ki tasveer</h2>
         <p>Usi jagah khare ho kar lein jahan se pehli tasveer li gayi thi.</p>

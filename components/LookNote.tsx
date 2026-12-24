@@ -72,7 +72,8 @@ export function LookNote({ look, dropped, disabled, onDrop }: Props) {
 
 export function RecyclableWords({ item }: { item: Recyclable }) {
   const material = MATERIAL_WORDS[item.material];
-  // "Gatta (gatta)" says the same thing twice.
-  const known = item.name.toLowerCase().includes(material);
+  // "Gatta (gatta)" says the same thing twice, and so does "Kagaz (kaghaz)".
+  const plain = (words: string) => words.toLowerCase().replaceAll("h", "");
+  const known = plain(item.name).includes(plain(material));
   return <span>{known ? item.name : `${item.name} (${material})`}</span>;
 }

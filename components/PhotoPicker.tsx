@@ -39,24 +39,30 @@ export function PhotoPicker({ photo, disabled, scanning = false, onPhoto, onBad 
     }
   }
 
+  const button = (
+    <label className="button">
+      <input
+        className="hidden-input"
+        type="file"
+        accept="image/*"
+        disabled={busy || disabled}
+        onChange={(event) => pick(event.currentTarget)}
+      />
+      {busy ? "Thora intezar karein" : photo ? "Tasveer badlein" : "Tasveer lein"}
+    </label>
+  );
+
   return (
-    <>
-      {photo && (
-        <div className={scanning ? "scan" : undefined}>
+    <div className="shot">
+      {photo ? (
+        <div className={`shot-view ${scanning ? "scan" : ""}`}>
           <img className="photo" src={photo.url} alt="Aap ki li hui tasveer" />
+          {button}
         </div>
+      ) : (
+        button
       )}
-      <label className={photo ? "button button-quiet" : "button button-photo"}>
-        <input
-          className="hidden-input"
-          type="file"
-          accept="image/*"
-          disabled={busy || disabled}
-          onChange={(event) => pick(event.currentTarget)}
-        />
-        {busy ? "Thora intezar karein" : photo ? "Tasveer badlein" : "Tasveer lein"}
-      </label>
       <p className="hint">Logon ke chehre aur gaari ka number tasveer mein na aayein.</p>
-    </>
+    </div>
   );
 }

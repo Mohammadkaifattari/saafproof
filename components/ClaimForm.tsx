@@ -8,6 +8,7 @@ import { ErrorNote, type FormError } from "./ErrorNote";
 
 export function ClaimForm({ id }: { id: string }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [sending, setSending] = useState(false);
   const [refreshing, startRefresh] = useTransition();
@@ -37,14 +38,23 @@ export function ClaimForm({ id }: { id: string }) {
     }
   }
 
+  if (!open) {
+    return (
+      <button className="button" type="button" onClick={() => setOpen(true)}>
+        Ye safai main karunga
+      </button>
+    );
+  }
   return (
     <form onSubmit={claim} noValidate>
+      <p>Dastane aur joote pehnein. Toota sheesha, sui ya gutter ka pani nazar aaye to ruk jayein.</p>
       <label className="field">
         Aap ka naam
         <input
           type="text"
           value={name}
           maxLength={NAME_MAX}
+          autoFocus
           autoComplete="given-name"
           placeholder="Jaise: Ali"
           disabled={busy}
@@ -54,7 +64,7 @@ export function ClaimForm({ id }: { id: string }) {
       <p className="hint">Sirf pehla naam likhein. Ye sab ko nazar aayega.</p>
       <ErrorNote error={error} />
       <button className="button" type="submit" disabled={busy}>
-        {busy ? "Thora intezar karein" : "Ye safai main karunga"}
+        {busy ? "Thora intezar karein" : "Haan, main karunga"}
       </button>
     </form>
   );

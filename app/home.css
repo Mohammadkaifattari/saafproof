@@ -1,80 +1,12 @@
-/* Home page only: the story, the landing part and About Us. */
-.home {
-  max-width: none;
-  padding: 0 0 calc(var(--bar) + 48px + env(safe-area-inset-bottom));
-}
-
-.home > section {
-  margin-bottom: 0;
-}
-
-/* Logo: a drain cover beside its hole */
-.lid {
-  overflow: visible;
-}
-
-.lid-rim {
-  fill: var(--cement);
-}
-
-.lid-hole,
-.lid-iron {
-  fill: var(--ink);
-}
-
-.lid-green {
-  fill: var(--saya);
-  opacity: 0;
-  transition: opacity 0.4s 0.75s;
-}
-
-.lid-iron {
-  stroke: var(--panel);
-  stroke-width: 3;
-}
-
-.lid-slots {
-  fill: none;
-  stroke: var(--panel);
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-
-.lid-cover {
-  transform: translate(15px, -15px) rotate(35deg);
-  transform-origin: 28px 36px;
-  transition: transform 0.8s 0.25s cubic-bezier(0.3, 0, 0.2, 1);
-}
-
-.lid[data-shut="true"] .lid-cover {
-  transform: none;
-}
-
-.lid[data-shut="true"] .lid-green {
-  opacity: 1;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 850;
-  letter-spacing: -0.01em;
-}
-
-.logo .lid {
-  width: 26px;
-  height: 26px;
-}
-
+/* Home page only: the story, the two photos, the three photos and About Us. */
 /* Story: --sc-p runs from 0 to 1 while the screen stays still. --at is the same in screens
-   scrolled. The last line is fully there at 3.6 and holds until 4.5. */
+   scrolled. The last line is fully there at 3.6 and holds until 5. */
 .story {
   --sc-p: 0;
-  --at: calc(var(--sc-p) * 4.5);
+  --at: calc(var(--sc-p) * 5);
   position: relative;
-  height: 550vh;
-  background: var(--firozi);
+  height: 600vh;
+  background: var(--ink);
 }
 
 .story-stage {
@@ -87,7 +19,7 @@
 }
 
 .story-photos,
-.story-petrol {
+.story-ink {
   position: absolute;
   inset: 0;
 }
@@ -108,8 +40,8 @@
   opacity: clamp(0, (var(--at) - 0.4) / 0.8, 1);
 }
 
-.story-petrol {
-  background: var(--firozi);
+.story-ink {
+  background: var(--ink);
   opacity: clamp(0, (var(--at) - 3.16) / 0.32, 1);
 }
 
@@ -126,8 +58,8 @@
   min-height: 44px;
   padding: 0 14px;
   border-radius: 6px;
-  background: var(--panel);
-  color: var(--ink);
+  background: var(--ink);
+  color: #fff;
 }
 
 .story-skip {
@@ -143,7 +75,6 @@
   left: 16px;
   margin: 0;
   padding: 3px 8px;
-  border-radius: 4px;
   background: var(--ink);
   color: #fff;
   font-size: 0.875rem;
@@ -154,10 +85,11 @@
   right: 16px;
   left: 16px;
   max-width: 17em;
-  font-size: clamp(1.75rem, 7.6vw, 3.5rem);
-  font-weight: 850;
-  letter-spacing: -0.015em;
-  line-height: 1.4;
+  font-family: var(--head);
+  font-size: clamp(1.875rem, 8vw, 3.75rem);
+  letter-spacing: 0.012em;
+  line-height: 1.42;
+  text-transform: uppercase;
 }
 
 .story-line p {
@@ -167,7 +99,7 @@
 
 /* A solid plate behind every line of text, so it reads on any part of the photo. */
 .story-line span {
-  padding: 0.06em 0.28em 0.02em;
+  padding: 0.08em 0.24em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   background: var(--ink);
@@ -219,7 +151,7 @@
   }
 
   .story-photos,
-  .story-petrol {
+  .story-ink {
     display: none;
   }
 
@@ -250,195 +182,391 @@
 
   .story-suna {
     justify-content: center;
-    background: var(--firozi);
+    background: var(--ink);
   }
 
   .story-label {
     top: 70px;
     bottom: auto;
   }
+}
 
-  .lid * {
-    transition: none;
+@media (min-width: 900px) {
+  .story-top,
+  .story-line {
+    padding-right: 40px;
+    padding-left: 40px;
+  }
+
+  .story-top {
+    padding-top: 16px;
+  }
+
+  .story-line,
+  .story-label {
+    right: auto;
+    left: 0;
+  }
+
+  .story-label {
+    left: 40px;
   }
 }
 
-/* Landing */
-.hero-photo {
+/* Two photos and the line between them. The line stays 30px inside, like the thumb of the slider
+   that lies over it. */
+.compare {
+  --edge: calc(30px + (100% - 60px) * var(--x));
   position: relative;
-  border-bottom: 14px solid;
-  border-image: repeating-linear-gradient(90deg, var(--kerb) 0 44px, var(--ink) 44px 88px) 14;
 }
 
-.hero-photo img {
+.compare-photos {
+  position: relative;
+  height: clamp(280px, 46svh, 520px);
+  overflow: hidden;
+}
+
+.compare-photos img {
+  object-fit: cover;
+  object-position: 50% 70%;
+}
+
+.compare-after {
+  clip-path: inset(0 0 0 var(--edge));
+}
+
+.compare-shade {
+  display: none;
+}
+
+.compare input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.compare input::-webkit-slider-thumb {
+  width: 60px;
+  height: 60px;
+}
+
+.compare input::-moz-range-thumb {
+  width: 60px;
+  height: 60px;
+}
+
+.compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--edge);
+  z-index: 1;
+  width: 4px;
+  margin-left: -2px;
+  background: #fff;
+}
+
+.compare-line svg {
+  position: absolute;
+  top: 42%;
+  left: -28px;
+  width: 60px;
+  height: 60px;
+  padding: 18px;
+  border-radius: 50%;
+  background: #fff;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.compare input:focus-visible + .compare-line svg {
+  outline: 4px solid var(--mint);
+  outline-offset: 3px;
+}
+
+.compare-pehle {
+  bottom: 0;
+  left: 0;
+}
+
+.compare-baad {
+  right: 0;
+  bottom: 0;
+}
+
+.compare .cap-credit {
+  top: 0;
+  right: 0;
+}
+
+.compare-words {
+  padding: 24px var(--side) 30px;
+}
+
+.compare h1 {
+  margin: 0;
+  font-size: clamp(2.875rem, 13vw, 5rem);
+}
+
+.compare h1 span {
+  display: block;
+}
+
+.urdu {
+  display: table;
+  margin: 0 0 8px;
+  font-size: 1.625rem;
+  line-height: 2.1;
+}
+
+.compare-links {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+/* One lane, three photos */
+.three-top {
+  padding: 48px var(--side) 26px;
+}
+
+.three-top p {
+  margin: 0;
+}
+
+.three figure {
+  position: relative;
+  margin: 0;
+}
+
+.three img {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 3 / 2;
+  height: 300px;
   object-fit: cover;
-  object-position: 50% 60%;
+  object-position: 50% 72%;
 }
 
-.hero-photo .mark {
-  position: absolute;
-  bottom: 10px;
-  left: 20px;
+.three figcaption {
+  padding: 18px var(--side) 22px;
+  background: var(--ink2);
 }
 
-.hero-words,
-.home-part {
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 28px 20px 0;
-}
-
-.hero-words .lid {
-  display: block;
-  width: 84px;
-  height: 84px;
-  margin-bottom: 14px;
-}
-
-.hero-words h1 {
-  margin-bottom: 22px;
-  font-size: clamp(2.75rem, 12.4vw, 5rem);
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.hero-words h1 span {
-  display: block;
-}
-
-.home-part {
-  padding-top: 64px;
-}
-
-.home-part h2 {
-  margin-bottom: 14px;
-  font-size: 1.75rem;
-  font-weight: 850;
-  letter-spacing: -0.015em;
-}
-
-.how {
-  display: grid;
+.three h3 {
   margin: 0;
-  padding: 0;
-  counter-reset: how;
-  list-style: none;
+  font: 400 1.6875rem/1.1 var(--head);
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
 }
 
-.how li {
-  position: relative;
-  padding: 16px 0 16px 52px;
-  border-top: 2px solid var(--cement);
-  font-size: 1.1875rem;
-  counter-increment: how;
+.three figcaption p {
+  margin: 6px 0 0;
 }
 
-.how li::before {
-  content: counter(how);
-  position: absolute;
-  top: 8px;
+.three .baqi {
+  color: var(--peela);
+}
+
+.three .saaf {
+  color: var(--mint);
+}
+
+.three .cap-credit {
+  top: 0;
   left: 0;
-  color: var(--firozi);
-  font-size: 2.25rem;
-  font-weight: 850;
-  line-height: 1.1;
 }
 
-.home-heat > p {
+.home-heat {
+  padding: 40px var(--side) 36px;
+  border-bottom: 1px solid var(--line);
+}
+
+.home-heat p {
+  margin: 0;
   font-size: 1.1875rem;
+}
+
+.home-heat p + p {
+  margin-top: 14px;
+}
+
+.home-heat strong {
+  color: var(--laal);
+}
+
+.about {
+  padding: 44px var(--side) 52px;
+  scroll-margin-top: var(--top);
 }
 
 .about figure {
   width: 240px;
   max-width: 100%;
-  margin: 20px 0 0;
+  margin: 24px 0 0;
 }
 
 .about img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 6px;
 }
 
 .about figcaption {
   margin-top: 8px;
   color: var(--soft);
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
-@media (min-width: 860px) {
-  .story-top,
-  .story-line {
-    padding-right: 24px;
-    padding-left: 24px;
+@media (min-width: 900px) {
+  .compare {
+    height: calc(100svh - var(--top));
+    min-height: 600px;
   }
 
-  .hero {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
+  .compare-photos {
+    height: 100%;
   }
 
-  .hero-photo img {
-    height: min(100svh - var(--bar) - 14px, 900px);
-    aspect-ratio: auto;
+  .compare-photos img {
+    object-position: 50% 34%;
   }
 
-  /* Stays above the bottom bar for as long as the photo is on screen. */
-  .hero-photo .mark {
-    position: sticky;
-    bottom: calc(var(--bar) + 12px + env(safe-area-inset-bottom));
+  /* Only so the white words can be read on the photo */
+  .compare-shade {
+    position: absolute;
+    inset: 0;
+    display: block;
+    background: linear-gradient(90deg, #06222af2 0, #06222ad9 26%, #06222a55 46%, #06222a00 58%);
+  }
+
+  .compare-line svg {
+    top: 62%;
+  }
+
+  .compare-pehle {
+    top: 24px;
+    right: calc(100% - var(--edge) + 22px);
+    bottom: auto;
     left: auto;
-    display: table;
-    margin: -44px 0 12px 20px;
   }
 
-  .hero-words {
+  .compare-baad {
+    top: 24px;
+    right: auto;
+    bottom: auto;
+    left: calc(var(--edge) + 22px);
+  }
+
+  .compare .cap-credit {
+    top: auto;
+    bottom: 0;
+  }
+
+  /* The slider under the words still gets the mouse, except on the two links. */
+  .compare-words {
+    position: absolute;
+    top: max(48px, 12svh);
+    left: var(--side);
+    z-index: 3;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .compare-words a {
+    pointer-events: auto;
+  }
+
+  .compare h1 {
+    font-size: clamp(4rem, 7.6vw, 7.5rem);
+  }
+
+  .urdu {
+    margin: 4px 0 14px;
+    font-size: 2.375rem;
+  }
+
+  .compare-links {
+    display: flex;
+    gap: 14px;
+  }
+
+  .compare-links .button {
+    min-width: 0;
+    min-height: 52px;
+    font-size: 1.25rem;
+  }
+
+  .compare-links .button-quiet {
+    padding: 14px 24px;
+    box-shadow: inset 0 0 0 2px #fff;
+    font: 400 1.25rem/1.06 var(--head);
+    letter-spacing: 0.025em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .three-top {
+    display: grid;
+    grid-template-columns: auto minmax(280px, 430px);
+    align-items: end;
+    justify-content: space-between;
+    gap: 40px;
+    padding: 64px var(--side) 38px;
+  }
+
+  .three-top h2 {
     margin: 0;
-    padding: 40px 56px;
+    font-size: clamp(3rem, 5.3vw, 5rem);
   }
 
-  .home-part {
-    max-width: 1040px;
-    padding: 88px 24px 0;
-  }
-
-  .how {
+  .three-photos {
+    display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 32px;
+    gap: 4px;
+  }
+
+  .three img {
+    height: min(29vw, 480px);
+  }
+
+  .three figcaption {
+    height: calc(100% - min(29vw, 480px));
+    padding: 18px 28px;
   }
 
   .home-heat {
-    display: grid;
-    grid-template-columns: 1fr 300px;
-    align-items: center;
-    gap: 16px 32px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 48px;
+    padding-block: 44px 40px;
   }
 
-  .home-heat > p {
-    margin: 0;
-  }
-
-  .home-heat .danger-link {
-    grid-column: 1 / -1;
+  .home-heat p + p {
     margin: 0;
   }
 
   .about {
     display: grid;
     grid-template-columns: 1fr 240px;
-    align-items: start;
     gap: 64px;
+    padding-block: 72px;
+  }
+
+  .about h2 {
+    font-size: 3.25rem;
   }
 
   .about p {
-    max-width: 58ch;
-    font-size: 1.1875rem;
+    max-width: 62ch;
+    font-size: 1.25rem;
   }
 
   .about figure {

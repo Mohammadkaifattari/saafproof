@@ -92,28 +92,24 @@ export function problemWords(pile: Pick<PublicPile, "kind" | "hazards" | "left">
   return `Kachre mein ${pile.hazards.map((hazard) => HAZARD_WORDS[hazard]).join(", ")}`;
 }
 
-export const LEVEL_WORDS: Record<Level, { short: string; title: string; advice: string }> = {
+export const LEVEL_WORDS: Record<Level, { title: string; advice: string }> = {
   kam: {
-    short: "Kam",
     title: "Garmi kam hai",
     advice: "Pani phir bhi saath rakhein.",
   },
   ehtiyat: {
-    short: "Ehtiyat",
     title: "Garmi hai, ehtiyat karein",
     advice: "Pani saath rakhein aur beech beech mein saye mein baithein.",
   },
   zyada: {
-    short: "Zyada",
     title: "Garmi se hoshiyar",
     advice:
       "Akele kaam na karein. Bar bar pani piyein aur saye mein baithein. Chakkar aaye to foran ruk jayein.",
   },
   khatra: {
-    short: "Khatra",
-    title: "Garmi se hoshiyar, khatra hai",
+    title: "Abhi safai na karein",
     advice:
-      "Abhi safai na karein. Subah sawere ya shaam ko karein. Chakkar ya ulti aaye to foran saye mein jayein aur madad bulayein.",
+      "Subah sawere ya shaam ko karein. Chakkar ya ulti aaye to foran saye mein jayein aur madad bulayein.",
   },
 };
 
@@ -158,6 +154,12 @@ export function distanceWords(metres: number): string {
   if (metres < 1000) return `Taqreeban ${Math.round(metres / 50) * 50} meter door`;
   return `Taqreeban ${(metres / 1000).toFixed(1)} kilometer door`;
 }
+
+/** For a table, where the column already says that it is a distance. */
+export const shortDistance = (metres: number) =>
+  metres < 1000
+    ? `${Math.max(50, Math.round(metres / 50) * 50)} meter`
+    : `${(metres / 1000).toFixed(1)} kilometer`;
 
 export function hoursLeftWords(iso: string, now = Date.now()): string {
   const hours = Math.round((Date.parse(iso) - now) / 3_600_000);

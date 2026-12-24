@@ -1,60 +1,100 @@
+import { Noto_Nastaliq_Urdu } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
-import { Lid } from "@/components/Lid";
-import { Mark } from "@/components/Mark";
+import { Compare } from "@/components/Compare";
+import { SiteHeader } from "@/components/SiteHeader";
 import { Story } from "@/components/Story";
-import clean from "@/public/samples/saaf.jpg";
+// The same three photos as in the sample reports, so there is only one place to change them.
+import dirty from "@/scripts/misaali/kachra.jpg";
+import clean from "@/scripts/misaali/saaf.jpg";
+import someLeft from "@/scripts/misaali/thora-baqi.jpg";
 import myStreet from "./images/meri-gali.jpg";
 import "./home.css";
 
+// One line far below the story, so it does not hold up the first screen.
+const nastaliq = Noto_Nastaliq_Urdu({ weight: "500", subsets: ["arabic"], preload: false });
+
+const THREE = [
+  {
+    photo: dirty,
+    alt: "Gali mein kachre ka dher",
+    title: "Kachra dikhaya gaya",
+    words: "Photo aur jagah, bas itna.",
+  },
+  {
+    photo: someLeft,
+    alt: "Wahi gali, thora kachra abhi bhi para hai",
+    title: "Thora kaam baqi",
+    words: "Safai dobara koi aur le sakta hai.",
+    look: "baqi",
+  },
+  {
+    photo: clean,
+    alt: "Wahi gali, bilkul saaf",
+    title: "Saaf ho gaya",
+    words: "Ab saboot sab ke saamne hai.",
+    look: "saaf",
+  },
+];
+
 export default function Home() {
   return (
-    <main className="home">
+    <main>
       <Story />
+      <SiteHeader inPage />
 
-      <section className="hero">
-        <div className="hero-photo">
-          <Image src={clean} alt="Karachi ki aik saaf gali" sizes="(max-width: 860px) 100vw, 50vw" />
-          <span className="mark mark-demo">Misaali tasveer, AI se bani</span>
+      <Compare>
+        <h1>
+          Safai hui? <span>Saboot dekhein.</span>
+        </h1>
+        <p className={`urdu ${nastaliq.className}`} lang="ur" dir="rtl">
+          صفائی ہوئی؟ ثبوت دیکھیں۔
+        </p>
+        <div className="compare-links">
+          <Link className="button" href="/report">
+            Kachra dikhayein
+          </Link>
+          <Link className="button button-quiet" href="/piles">
+            Safai mein madad karein
+          </Link>
         </div>
-        <div className="hero-words">
-          <Lid closes />
-          <h1>
-            Safai hui? <span>Saboot dekhein.</span>
-          </h1>
-          <div className="stack">
-            <Link className="button" href="/report">
-              Kachra dikhayein
-            </Link>
-            <Link className="button button-quiet" href="/piles">
-              Safai mein madad karein
-            </Link>
-          </div>
+      </Compare>
+
+      <section className="three dark" aria-labelledby="three-title">
+        <div className="three-top">
+          <h2 id="three-title">Ek gali, teen tasveerein</h2>
+          <p>Madadgar kahe &ldquo;ho gaya&rdquo;, to app purani aur nayi tasveer mila kar dekhti hai.</p>
+        </div>
+        <div className="three-photos">
+          {THREE.map(({ photo, alt, title, words, look }) => (
+            <figure key={title}>
+              <Image src={photo} alt={alt} sizes="(max-width: 899px) 100vw, 34vw" />
+              <span className="cap cap-credit">Misaali tasveer, AI se bani</span>
+              <figcaption>
+                <h3 className={look}>{title}</h3>
+                <p>{words}</p>
+              </figcaption>
+            </figure>
+          ))}
         </div>
       </section>
 
-      <section className="home-part" aria-labelledby="how-title">
-        <h2 id="how-title">Kaise kaam karta hai</h2>
-        <ol className="how">
-          <li>Kachre ki photo aur jagah dein.</li>
-          <li>Madadgar safai kare aur nayi photo lagaye.</li>
-          <li>
-            App dono photos mila kar bataye: <Mark status="saaf" /> ya <Mark status="adhoora" />
-          </li>
-        </ol>
+      <section className="home-heat" aria-label="Garmi aur khatra">
+        <p>
+          Safai se pehle garmi dekhein, aur qareeb pani aur saya bhi.{" "}
+          <Link className="link" href="/garmi">
+            Garmi aur pani
+          </Link>
+        </p>
+        <p>
+          <strong>Khula gutter dekha?</strong> Ye khatra hai.{" "}
+          <Link className="link" href="/khatra">
+            Yahan dabayein
+          </Link>
+        </p>
       </section>
 
-      <section className="home-part home-heat" aria-label="Garmi aur pani">
-        <p>Safai se pehle garmi dekhein, aur qareeb pani aur saye wali jagah bhi.</p>
-        <Link className="button button-quiet" href="/garmi">
-          Garmi aur pani
-        </Link>
-        <Link className="danger danger-link" href="/khatra">
-          <strong>Khula gutter dekha?</strong> Ye khatra hai. Yahan dabayein.
-        </Link>
-      </section>
-
-      <section className="home-part about" aria-labelledby="about-title">
+      <section className="about" id="ye-app-kyun" aria-labelledby="about-title">
         <div>
           <h2 id="about-title">Ye app kyun banayi</h2>
           <p>
