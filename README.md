@@ -9,7 +9,7 @@ Live: https://saafproof.karvanx.com
 > "Ho gaya" kehna aasan hai. SaafProof tasveer se saboot maangta hai.
 > (Saying "done" is easy. SaafProof asks the photo for proof.)
 
-The whole app is in simple Roman Urdu and made for a phone.
+The whole app is in simple Roman Urdu and made for a phone. The home page opens with a short scroll story: a clean lane fills with sewer water, and then someone says it was cleaned.
 
 ## What it does
 
@@ -33,7 +33,7 @@ The whole app is in simple Roman Urdu and made for a phone.
 ## Known limits
 
 - Gemini can be wrong. A person can always add a problem that it missed.
-- OpenStreetMap lists only 12 public drinking water points for all of Karachi, so the nearest one is often far. The app then says to carry water. Nobody has checked the current state of these points.
+- We found only 10 usable drinking water points for all of Karachi in OpenStreetMap. The app shows nothing further than 2 kilometres and says to carry water when there is none. Nearby mosques are listed as places that may have water. Nobody has checked the current state of any of these places.
 - There is no login. A clean-up belongs to the browser that claimed it.
 
 ## Run it
@@ -46,16 +46,19 @@ cp .env.example .env.local   # then fill in the values
 npm run dev
 ```
 
+`npm run misaali` puts three sample reports on the list, one for each state, always labelled "Misaali". Running it again resets the same three. The garbage in their photos is drawn onto an AI generated lane.
+
 `GEMINI_MODEL` takes one model name, or several with commas between them, best first. When the free quota of one is used up, the next one is asked. `/api/health` lists the names of any settings that are absent.
 
 ## Built with
 
 - **AI in the app:** Google Gemini through `@google/genai`
 - **AI coding tool:** Claude Code
-- **Data:** [Open-Meteo](https://open-meteo.com) for the weather, [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors for the map and for water and shade points
+- **Data:** [Open-Meteo](https://open-meteo.com) for the weather, [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors for the map and for water points, mosques and shade
+- **Scroll story:** the scroll-craft skill for Claude Code. Its engine is in `vendor/scrollcraft.js`, unchanged
 - **Libraries:** Next.js, React, TypeScript, Mongoose, Zod, Cloudinary, Leaflet, Overpass font through Fontsource
 - **Hosting:** Vercel, MongoDB Atlas, Cloudinary
 
 ## What was made when
 
-The app was built during the event. Research, the design reference, the sample photos and the prompt for comparing photos (`system-prompt.txt`) were prepared earlier. **The sample photos are AI generated** and do not show a real place.
+The app was built during the event. Research, the design reference, the sample photos and the prompt for comparing photos (`system-prompt.txt`) were prepared earlier. **The sample photos (`public/samples`) are AI generated** and do not show a real place. They are labelled "Misaali tasveer, AI se bani" on screen. The one real photo is in About Us: it is Muhammad Kaif's own photo of a street in their area.

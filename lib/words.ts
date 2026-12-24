@@ -117,7 +117,12 @@ export const LEVEL_WORDS: Record<Level, { short: string; title: string; advice: 
   },
 };
 
-export const POINT_WORDS: Record<PointType, string> = { pani: "Pani", saya: "Saya" };
+export const POINT_WORDS: Record<PointType, string> = {
+  pani: "Pani",
+  masjid: "Masjid",
+  saya: "Saya",
+};
+export const MASJID_NOTE = "Masjid. Pani milne ka imkan hai, tasdeeq nahi hui.";
 
 export const ERROR_WORDS = {
   photo_missing: "Pehle tasveer lein.",

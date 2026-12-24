@@ -1,7 +1,8 @@
 import points from "@/data/points.json";
 import type { NearPoint, PointType } from "./heat";
 
-const NEAR_MAX_METRES = 10_000;
+// Further than this is no help to someone on foot.
+const NEAR_MAX_METRES = 2_000;
 const EACH = 3;
 const EARTH_METRES = 6_371_000;
 
@@ -13,7 +14,7 @@ function metresBetween(aLat: number, aLng: number, bLat: number, bLng: number): 
   return 2 * EARTH_METRES * Math.asin(Math.sqrt(h));
 }
 
-/** The closest known water points, then the closest shade. Water always comes first. */
+/** The closest water points, then mosques that may have water, then shade. */
 export function nearPoints(lat: number, lng: number): NearPoint[] {
   const nearest = (type: PointType): NearPoint[] =>
     points
@@ -28,5 +29,5 @@ export function nearPoints(lat: number, lng: number): NearPoint[] {
       .filter((point) => point.distance <= NEAR_MAX_METRES)
       .sort((a, b) => a.distance - b.distance)
       .slice(0, EACH);
-  return [...nearest("pani"), ...nearest("saya")];
+  return [...nearest("pani"), ...nearest("masjid"), ...nearest("saya")];
 }

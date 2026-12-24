@@ -26,7 +26,7 @@ export function PileView({ pile }: { pile: PileDetail }) {
       <h1>{pile.nishani || KIND_WORDS[pile.kind]}</h1>
       <p role="status">
         <Mark status={pile.status} />
-        {pile.demo && <span className="mark mark-demo">Misal</span>}
+        {pile.demo && <span className="mark mark-demo">Misaali</span>}
       </p>
       {pile.left.length > 0 && (
         <p>

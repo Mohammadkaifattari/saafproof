@@ -165,7 +165,7 @@ export function PileList() {
                   <h2>{pile.nishani || "Jagah naqshe par dekhein"}</h2>
                   <p>
                     <Mark status={pile.status} />
-                    {pile.demo && <span className="mark mark-demo">Misal</span>}
+                    {pile.demo && <span className="mark mark-demo">Misaali</span>}
                   </p>
                   {pile.left.length > 0 && <p>Abhi baqi hai: {leftWords(pile.left)}</p>}
                   {pile.distance !== null && <p>{distanceWords(pile.distance)}</p>}

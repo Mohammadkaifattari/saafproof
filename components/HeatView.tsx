@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { findMe, type Point } from "@/lib/browser";
 import { useHeat, useHeatDemo } from "@/lib/use-heat";
-import { POINT_WORDS, distanceWords } from "@/lib/words";
+import { MASJID_NOTE, POINT_WORDS, distanceWords } from "@/lib/words";
 import { DemoSwitch, HeatNow } from "./HeatNow";
 import { NearPoints } from "./NearPoints";
 import { StreetMap } from "./StreetMap";
@@ -23,7 +23,10 @@ export function HeatView() {
         lat: point.lat,
         lng: point.lng,
         title: point.name,
-        note: `${POINT_WORDS[point.type]}, ${distanceWords(point.distance).toLowerCase()}`,
+        note:
+          point.type === "masjid"
+            ? `${MASJID_NOTE} ${distanceWords(point.distance)}`
+            : `${POINT_WORDS[point.type]}, ${distanceWords(point.distance).toLowerCase()}`,
         look: point.type,
       })),
     [points],

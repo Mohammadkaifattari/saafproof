@@ -22,7 +22,7 @@ export type Heat = {
   at: string;
 };
 
-export type PointType = "pani" | "saya";
+export type PointType = "pani" | "masjid" | "saya";
 export type NearPoint = {
   name: string;
   type: PointType;

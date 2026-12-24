@@ -391,6 +391,10 @@ fieldset {
   background: var(--pani);
 }
 
+.map-pin-masjid::before {
+  background: var(--firozi);
+}
+
 .map-pin-saya::before {
   background: var(--saya);
 }
@@ -466,6 +470,10 @@ fieldset {
 
 .mark-pani {
   background: var(--pani);
+}
+
+.mark-masjid {
+  background: var(--firozi);
 }
 
 .mark-saya {
@@ -625,7 +633,7 @@ fieldset {
 
 .points li {
   display: grid;
-  grid-template-columns: 60px 1fr auto;
+  grid-template-columns: 68px 1fr auto;
   align-items: center;
   gap: 12px;
   padding: 10px 0;

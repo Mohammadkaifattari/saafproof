@@ -1,6 +1,6 @@
 import type { NearPoint } from "@/lib/heat";
 import { directionsUrl } from "@/lib/links";
-import { POINT_WORDS, distanceWords } from "@/lib/words";
+import { MASJID_NOTE, POINT_WORDS, distanceWords } from "@/lib/words";
 
 const WALK_METRES = 1000;
 
@@ -10,10 +10,8 @@ export function NearPoints({ points }: { points: NearPoint[] }) {
     <>
       {(!water || water.distance > WALK_METRES) && (
         <p className="note">
-          <strong>Pani saath le kar jayein.</strong>{" "}
-          {water
-            ? "Sab se qareeb pani bhi paidal door hai."
-            : "Yahan qareeb pani ki koi jagah likhi hui nahi mili."}
+          {water ? "Sab se qareeb pani bhi paidal door hai." : "Qareeb pani ka nishan nahi mila."}{" "}
+          <strong>Pani saath le kar jayein.</strong>
         </p>
       )}
       {points.length > 0 && (
@@ -25,6 +23,12 @@ export function NearPoints({ points }: { points: NearPoint[] }) {
                 <p>
                   <strong>{point.name}</strong>
                   <br />
+                  {point.type === "masjid" && (
+                    <>
+                      {MASJID_NOTE}
+                      <br />
+                    </>
+                  )}
                   {distanceWords(point.distance)}
                 </p>
                 <a

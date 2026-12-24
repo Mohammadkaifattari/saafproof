@@ -1,6 +1,7 @@
 "use client";
 
 import type { Point } from "@/lib/browser";
+import type { PointType } from "@/lib/heat";
 import { useHeat, useHeatDemo } from "@/lib/use-heat";
 import { DemoSwitch, HeatNow } from "./HeatNow";
 import { NearPoints } from "./NearPoints";
@@ -9,8 +10,8 @@ import { NearPoints } from "./NearPoints";
 export function ClaimHeat({ at }: { at: Point | null }) {
   const [demo, setDemo] = useHeatDemo();
   const { answer, failed, reload } = useHeat(at);
-  const closest = (type: "pani" | "saya") => answer?.points.find((point) => point.type === type);
-  const points = [closest("pani"), closest("saya")].filter((point) => point !== undefined);
+  const closest = (type: PointType) => answer?.points.find((point) => point.type === type);
+  const points = [closest("pani"), closest("masjid"), closest("saya")].filter((point) => point !== undefined);
 
   return (
     <section aria-label="Garmi aur pani">
