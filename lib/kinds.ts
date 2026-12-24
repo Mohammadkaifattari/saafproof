@@ -1,5 +1,5 @@
 // Shared by browser and server. No secrets here.
-import type { ItemId, Result } from "./marks";
+import type { AiView, ItemId, Result } from "./marks";
 
 export const KINDS = [
   "kachra",
@@ -12,8 +12,19 @@ export const KINDS = [
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
-export const HAZARDS = ["sharp"] as const;
+export const HAZARDS = ["sharp", "medical", "sewage", "smoke", "animal", "open_hole"] as const;
 export type Hazard = (typeof HAZARDS)[number];
+
+export const MATERIALS = ["plastic", "kaghaz", "gatta", "sheesha", "dhaat"] as const;
+export type Recyclable = { name: string; material: (typeof MATERIALS)[number] };
+export const RECYCLABLES_MAX = 6;
+
+/** What Gemini saw in the report photo. */
+export type Look = {
+  kind: Kind | "none" | "unsure";
+  hazards: Hazard[];
+  recyclables: Recyclable[];
+};
 
 export const STATUSES = ["open", "claimed", "adhoora", "saaf", "idara"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -30,6 +41,7 @@ export type PublicPile = {
   id: string;
   kind: Kind;
   hazards: Hazard[];
+  recyclables: Recyclable[];
   volunteerOk: boolean;
   status: Status;
   /** What the latest clean-up left behind. */
@@ -50,8 +62,12 @@ export type PublicAttempt = {
   name: string;
   photoUrl: string;
   result: Result;
+  /** What is still there, from the volunteer and the photo together. */
   left: ItemId[];
-  checkedByAi: boolean;
+  /** What the volunteer alone said is still there. */
+  saidLeft: ItemId[];
+  /** Null when Gemini gave no answer. */
+  ai: AiView | null;
 };
 
 export type PileDetail = PublicPile & {

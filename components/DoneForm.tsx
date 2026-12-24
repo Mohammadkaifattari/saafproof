@@ -1,12 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type SubmitEvent } from "react";
-import type { ItemId, MarkedItem } from "@/lib/marks";
+import { useEffect, useRef, useState, useTransition, type SubmitEvent } from "react";
+import {
+  joinVoices,
+  remainingIds,
+  resultOf,
+  type AiView,
+  type ItemId,
+  type MarkedItem,
+} from "@/lib/marks";
 import { ERROR_WORDS, errorWords, type ErrorCode } from "@/lib/words";
 import { ErrorNote, type FormError } from "./ErrorNote";
 import { Kerb } from "./Kerb";
+import { Looking } from "./Looking";
+import { Mark } from "./Mark";
 import { PhotoPicker, usePhoto } from "./PhotoPicker";
+import { Slip } from "./Slip";
 
 const EXTRAS: { id: ItemId; words: string }[] = [
   { id: "raakh", words: "Raakh ya jalne ke nishan" },
@@ -16,32 +26,80 @@ const EXTRAS: { id: ItemId; words: string }[] = [
   { id: "dhakkan", words: "Neeche se khula gutter nikla" },
 ];
 
+/** From the new photo, to Gemini comparing it, to its slip. Marked by hand when Gemini is away. */
+type Stage =
+  | { name: "photo" | "looking" | "manual" }
+  | { name: "slip"; view: AiView; saved: boolean };
+
 export function DoneForm({ id }: { id: string }) {
   const router = useRouter();
   const [photo, setPhoto] = usePhoto();
+  const [stage, setStage] = useState<Stage>({ name: "photo" });
   const [clean, setClean] = useState<boolean | null>(null);
   const [extras, setExtras] = useState<ItemId[]>([]);
   const [sending, setSending] = useState(false);
   const [refreshing, startRefresh] = useTransition();
   const [error, setError] = useState<FormError | null>(null);
-  const busy = sending || refreshing;
-  const allClean = clean === true && extras.length === 0;
+  const answer = useRef<HTMLHeadingElement>(null);
+
+  const looking = stage.name === "looking";
+  const busy = looking || sending || refreshing;
+  const marks: MarkedItem[] = [
+    { id: "kachra", haal: clean === false ? "remaining" : "resolved" },
+    ...extras.map((extra) => ({ id: extra, haal: "remaining" as const })),
+  ];
+  const seen = stage.name === "slip" ? stage.view.items : [];
+  const result = resultOf(joinVoices(marks, seen));
 
   const showError = (code: ErrorCode) => setError({ text: ERROR_WORDS[code] });
 
-  async function send(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-    if (!photo) return showError("photo_missing");
-    if (clean === null) return showError("marks_missing");
+  // The answer arrives below the photo, so take the reader to it.
+  useEffect(() => {
+    if (stage.name === "slip" || stage.name === "manual") answer.current?.focus();
+  }, [stage.name]);
 
-    const items: MarkedItem[] = [
-      { id: "kachra", haal: clean ? "resolved" : "remaining" },
-      ...extras.map((extra) => ({ id: extra, haal: "remaining" as const })),
-    ];
+  function startOver() {
+    setStage({ name: "photo" });
+    setClean(null);
+    setExtras([]);
+    setError(null);
+  }
+
+  async function compare() {
+    if (!photo) return showError("photo_missing");
     const body = new FormData();
     body.set("photo", photo.blob, "baad.jpg");
-    body.set("items", JSON.stringify(items));
+    setStage({ name: "looking" });
+    setError(null);
+    try {
+      const response = await fetch(`/api/piles/${id}/compare`, {
+        method: "POST",
+        body,
+        signal: AbortSignal.timeout(65_000),
+      });
+      const reply = await response.json();
+      if (response.ok && reply.view.sameSpot !== "no") {
+        // Pressing "Safai ho gayi" was the volunteer's own word.
+        setClean(true);
+        return setStage({ name: "slip", view: reply.view, saved: reply.saved });
+      }
+      if (reply.error === "ai_busy") return setStage({ name: "manual" });
+      setStage({ name: "photo" });
+      if (response.ok) return showError("other_place");
+      setError({ text: errorWords(reply.error) });
+      if (reply.error === "claim_lost") startRefresh(() => router.refresh());
+    } catch {
+      setStage({ name: "photo" });
+      showError("busy");
+    }
+  }
+
+  async function send() {
+    if (!photo) return showError("photo_missing");
+    if (clean === null) return showError("marks_missing");
+    const body = new FormData();
+    body.set("photo", photo.blob, "baad.jpg");
+    body.set("items", JSON.stringify(marks));
 
     setSending(true);
     setError(null);
@@ -62,8 +120,18 @@ export function DoneForm({ id }: { id: string }) {
     }
   }
 
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    void (stage.name === "photo" ? compare() : send());
+  }
+
+  const tick = (item: ItemId, on: boolean) =>
+    setExtras(on ? [...extras, item] : extras.filter((other) => other !== item));
+  const already = remainingIds(seen);
+
   return (
-    <form onSubmit={send} noValidate>
+    <form onSubmit={submit} noValidate>
       <Kerb
         steps={[
           { name: "Nayi tasveer", done: photo !== null },
@@ -76,68 +144,116 @@ export function DoneForm({ id }: { id: string }) {
         <PhotoPicker
           photo={photo}
           disabled={busy}
+          scanning={looking}
           onPhoto={(next) => {
             setPhoto(next);
-            setError(null);
+            startOver();
           }}
           onBad={() => showError("photo_bad")}
         />
       </section>
 
-      <fieldset disabled={busy}>
-        <legend>Kachra poora saaf ho gaya?</legend>
-        <div className="choices">
-          <label className="choice">
-            <input
-              type="radio"
-              name="clean"
-              checked={clean === true}
-              onChange={() => setClean(true)}
-            />
-            Haan, poora saaf ho gaya
-          </label>
-          <label className="choice">
-            <input
-              type="radio"
-              name="clean"
-              checked={clean === false}
-              onChange={() => setClean(false)}
-            />
-            Nahi, thora kaam baqi
-          </label>
-        </div>
-      </fieldset>
+      {looking && <Looking />}
 
-      <fieldset disabled={busy}>
-        <legend>Kya in mein se kuch wahan hai?</legend>
-        <div className="choices">
-          {EXTRAS.map((extra) => (
-            <label key={extra.id} className="choice">
-              <input
-                type="checkbox"
-                checked={extras.includes(extra.id)}
-                onChange={(event) =>
-                  setExtras(
-                    event.target.checked
-                      ? [...extras, extra.id]
-                      : extras.filter((other) => other !== extra.id),
-                  )
-                }
-              />
-              {extra.words}
-            </label>
-          ))}
-        </div>
-        <p className="hint">Kuch na ho to khali chhor dein.</p>
-      </fieldset>
+      {stage.name === "slip" && (
+        <>
+          <section aria-labelledby="slip-title">
+            <h2 id="slip-title" ref={answer} tabIndex={-1}>
+              Tasveeron ka jawab
+            </h2>
+            <Slip saidLeft={remainingIds(marks)} ai={stage.view} saved={stage.saved} />
+          </section>
+          <fieldset disabled={busy}>
+            <legend>Kuch aur bhi baqi hai?</legend>
+            <div className="choices">
+              {!already.includes("kachra") && (
+                <label className="choice">
+                  <input
+                    type="checkbox"
+                    checked={clean === false}
+                    onChange={(event) => setClean(!event.target.checked)}
+                  />
+                  Kachra
+                </label>
+              )}
+              {EXTRAS.filter((extra) => !already.includes(extra.id)).map((extra) => (
+                <label key={extra.id} className="choice">
+                  <input
+                    type="checkbox"
+                    checked={extras.includes(extra.id)}
+                    onChange={(event) => tick(extra.id, event.target.checked)}
+                  />
+                  {extra.words}
+                </label>
+              ))}
+            </div>
+            <p className="hint">Kuch na ho to khali chhor dein.</p>
+          </fieldset>
+          <div className="note" role="status">
+            <p>
+              Bhejne par likha jayega: <Mark status={result} />
+            </p>
+            {result === "adhoora" && (
+              <p>Pehle baqi kaam kar ke nayi tasveer le lein, ya aise hi bhej dein.</p>
+            )}
+            {result === "idara" && <p>Isay khud saaf na karein.</p>}
+          </div>
+        </>
+      )}
+
+      {stage.name === "manual" && (
+        <>
+          <section aria-labelledby="manual-title">
+            <h2 id="manual-title" ref={answer} tabIndex={-1}>
+              {ERROR_WORDS.ai_busy}
+            </h2>
+            <p className="hint">Sab ko likha nazar aayega: AI jaanch nahi hui.</p>
+          </section>
+          <fieldset disabled={busy}>
+            <legend>Kachra poora saaf ho gaya?</legend>
+            <div className="choices">
+              <label className="choice">
+                <input
+                  type="radio"
+                  name="clean"
+                  checked={clean === true}
+                  onChange={() => setClean(true)}
+                />
+                Haan, poora saaf ho gaya
+              </label>
+              <label className="choice">
+                <input
+                  type="radio"
+                  name="clean"
+                  checked={clean === false}
+                  onChange={() => setClean(false)}
+                />
+                Nahi, thora kaam baqi
+              </label>
+            </div>
+          </fieldset>
+          <fieldset disabled={busy}>
+            <legend>Kya in mein se kuch wahan hai?</legend>
+            <div className="choices">
+              {EXTRAS.map((extra) => (
+                <label key={extra.id} className="choice">
+                  <input
+                    type="checkbox"
+                    checked={extras.includes(extra.id)}
+                    onChange={(event) => tick(extra.id, event.target.checked)}
+                  />
+                  {extra.words}
+                </label>
+              ))}
+            </div>
+            <p className="hint">Kuch na ho to khali chhor dein.</p>
+          </fieldset>
+        </>
+      )}
 
       <ErrorNote error={error} />
       <button className="button" type="submit" disabled={busy}>
-        {busy
-          ? "Bhej rahe hain, thora intezar karein"
-          : clean === null || allClean
-            ? "Safai ho gayi"
-            : "Bhejein"}
+        {busy ? "Thora intezar karein" : stage.name === "photo" ? "Safai ho gayi" : "Bhejein"}
       </button>
     </form>
   );

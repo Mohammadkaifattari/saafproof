@@ -1,5 +1,5 @@
 import type { Hazard, Kind, PileDetail, PublicPile, Status } from "./kinds";
-import { remainingIds } from "./marks";
+import { joinVoices, remainingIds } from "./marks";
 import type { PileRow } from "./models";
 import { photoUrl } from "./photo";
 
@@ -17,6 +17,25 @@ export function currentStatus(row: PileRow): Status {
   return row.attempts?.length ? "adhoora" : "open";
 }
 
+/** Matches only while this browser holds the claim. Compare and done both need it. */
+export function myClaim(id: string, tokenHash: string) {
+  return {
+    _id: id,
+    volunteerOk: true,
+    status: "claimed" as const,
+    "claim.tokenHash": tokenHash,
+    "claim.expiresAt": { $gt: new Date() },
+  };
+}
+
+/** An earlier photo of this place cannot show a new clean-up. */
+export function isOldPhoto(row: PileRow, sha256: string): boolean {
+  return [row.photo, ...(row.attempts ?? []).map((a) => a.photo)].some((p) => p?.sha256 === sha256);
+}
+
+const leftAfter = (attempt: PileRow["attempts"][number]) =>
+  remainingIds(joinVoices(attempt.items, attempt.ai?.items));
+
 /** The only shape that leaves the server. Photo hashes, storage ids and claim tokens stay behind. */
 export function toPublicPile(row: PileRow & { distance?: number }): PublicPile {
   const [lng, lat] = row.loc?.coordinates ?? [];
@@ -26,9 +45,10 @@ export function toPublicPile(row: PileRow & { distance?: number }): PublicPile {
     id: row._id,
     kind: row.kind,
     hazards: row.hazards ?? [],
+    recyclables: (row.recyclables ?? []).map(({ name, material }) => ({ name, material })),
     volunteerOk: row.volunteerOk,
     status: currentStatus(row),
-    left: last ? remainingIds(last.items) : [],
+    left: last ? leftAfter(last) : [],
     lat: lat ?? null,
     lng: lng ?? null,
     accuracy: row.accuracy ?? null,
@@ -58,8 +78,14 @@ export function toPileDetail(row: PileRow, tokenHash: string | null): PileDetail
       name: attempt.name,
       photoUrl: photoUrl(attempt.photo!.publicId),
       result: attempt.result,
-      left: remainingIds(attempt.items),
-      checkedByAi: attempt.checkedByAi,
+      left: leftAfter(attempt),
+      saidLeft: remainingIds(attempt.items),
+      ai: attempt.ai
+        ? {
+            sameSpot: attempt.ai.sameSpot,
+            items: attempt.ai.items.map(({ id, haal, wajah }) => ({ id, haal, wajah })),
+          }
+        : null,
     })),
   };
 }

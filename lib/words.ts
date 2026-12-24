@@ -1,6 +1,6 @@
 import type { Level, PointType } from "./heat";
-import type { Kind, PublicPile, Status } from "./kinds";
-import { UNSAFE_ITEMS, type ItemId } from "./marks";
+import type { Hazard, Kind, PublicPile, Recyclable, Status } from "./kinds";
+import { remainingIds, UNSAFE_ITEMS, type AiView, type Haal, type ItemId } from "./marks";
 
 // Every word the user sees for a kind, status or error. Taken from "Words on screen".
 export const KIND_WORDS: Record<Kind, string> = {
@@ -11,6 +11,23 @@ export const KIND_WORDS: Record<Kind, string> = {
   janwar: "Mara hua janwar",
   tibbi: "Hospital ka kachra, jaise sui ya patti",
   manhole: "Khula gutter, dhakkan nahi hai",
+};
+
+export const HAZARD_WORDS: Record<Hazard, string> = {
+  sharp: "toota sheesha ya nokeeli cheez",
+  medical: "hospital ka kachra",
+  sewage: "ganda pani ya gaad",
+  smoke: "dhuan ya jala hua kachra",
+  animal: "mara hua janwar",
+  open_hole: "khula gutter",
+};
+
+export const MATERIAL_WORDS: Record<Recyclable["material"], string> = {
+  plastic: "plastic",
+  kaghaz: "kaghaz",
+  gatta: "gatta",
+  sheesha: "sheesha",
+  dhaat: "loha ya dhaat",
 };
 
 export const STATUS_WORDS: Record<Status, string> = {
@@ -32,12 +49,47 @@ export const ITEM_WORDS: Record<ItemId, string> = {
 
 export const leftWords = (left: readonly ItemId[]) => left.map((id) => ITEM_WORDS[id]).join(", ");
 
+/** On the slip a manhole is about its cover, so it needs its own words. */
+export const SLIP_ITEM_WORDS: Record<ItemId, string> = {
+  ...ITEM_WORDS,
+  dhakkan: "Gutter ka dhakkan",
+};
+
+export const HAAL_WORDS: Record<"aam" | "dhakkan", Record<Haal, string>> = {
+  aam: {
+    resolved: "ab nahi hai",
+    remaining: "abhi baqi hai",
+    not_visible: "nazar nahi aaya",
+    not_present: "nahi tha",
+  },
+  dhakkan: {
+    resolved: "laga hua hai",
+    remaining: "khula ya toota hua hai",
+    not_visible: "nazar nahi aaya",
+    not_present: "nahi tha",
+  },
+};
+
+/** The street's side of the slip, from what Gemini saw. */
+export function streetWords({ sameSpot, items }: AiView): { clean: boolean; words: string } {
+  const left = remainingIds(items);
+  if (sameSpot === "no") return { clean: false, words: "ye wo jagah nahi lagti" };
+  if (left.length === 1 && left[0] === "kachra") {
+    return { clean: false, words: "thora kachra baqi" };
+  }
+  if (left.length > 0) return { clean: false, words: `abhi baqi hai, ${leftWords(left)}` };
+  if (items.find((item) => item.id === "kachra")?.haal === "not_visible") {
+    return { clean: false, words: "kachra gaya ya nahi, nazar nahi aaya" };
+  }
+  return { clean: true, words: "haan, kachra ab nahi hai" };
+}
+
 /** The reason this place belongs to the authority, in words they can act on. */
 export function problemWords(pile: Pick<PublicPile, "kind" | "hazards" | "left">): string {
   const unsafe = pile.left.filter((id) => UNSAFE_ITEMS.includes(id));
   if (unsafe.length > 0) return leftWords(unsafe);
-  if (pile.hazards.includes("sharp")) return "Kachre mein toota sheesha ya nokeeli cheez";
-  return KIND_WORDS[pile.kind];
+  if (pile.kind !== "kachra" || pile.hazards.length === 0) return KIND_WORDS[pile.kind];
+  return `Kachre mein ${pile.hazards.map((hazard) => HAZARD_WORDS[hazard]).join(", ")}`;
 }
 
 export const LEVEL_WORDS: Record<Level, { short: string; title: string; advice: string }> = {
@@ -79,6 +131,9 @@ export const ERROR_WORDS = {
   idara_only: "Ye sarkari idare ka kaam hai. Khud saaf na karein.",
   not_found: "Ye jagah nahi mili.",
   claim_lost: "Ye safai ab aap ke naam nahi hai.",
+  other_place:
+    "Ye wo jagah nahi lagti. Jahan se pehli tasveer li gayi thi, wahin se nayi tasveer lein.",
+  ai_busy: "AI abhi masroof hai, aap khud bata dein.",
   same_photo: "Ye wahi purani tasveer hai. Safai ke baad nayi tasveer lein.",
   marks_missing: "Batayein ke kachra saaf hua ya nahi.",
   too_many: "Aaj yahan se bohat dafa ho chuka hai. Kal dobara koshish karein.",

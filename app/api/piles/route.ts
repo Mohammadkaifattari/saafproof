@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { connectDb } from "@/lib/db";
-import { HAZARDS, KINDS, NISHANI_MAX, NISHANI_MIN } from "@/lib/kinds";
+import { HAZARDS, KINDS, NISHANI_MAX, NISHANI_MIN, RECYCLABLES_MAX } from "@/lib/kinds";
 import { underDailyLimit } from "@/lib/limits";
+import { savedLook } from "@/lib/look";
 import { Pile, type PileRow } from "@/lib/models";
 import { BadPhotoError, readPhotoForm, uploadPhoto } from "@/lib/photo";
 import { isVolunteerOk, toPublicPile } from "@/lib/piles";
@@ -20,6 +21,7 @@ const reportForm = z
     ...place,
     kind: z.enum(KINDS),
     hazards: z.array(z.enum(HAZARDS)).max(HAZARDS.length),
+    recyclables: z.array(z.string().max(40)).max(RECYCLABLES_MAX),
     accuracy: optionalNumber(0, 1_000_000),
     nishani: z.preprocess((v) => v ?? "", z.string().trim().max(NISHANI_MAX)),
   })
@@ -74,6 +76,7 @@ export async function POST(request: Request) {
   const parsed = reportForm.safeParse({
     kind: form.get("kind"),
     hazards: form.getAll("hazards"),
+    recyclables: form.getAll("recyclables"),
     lat: form.get("lat"),
     lng: form.get("lng"),
     accuracy: form.get("accuracy"),
@@ -81,7 +84,6 @@ export async function POST(request: Request) {
   });
   if (!parsed.success) return fail("bad_request", 400);
   const { kind, lat, lng, accuracy, nishani } = parsed.data;
-  const hazards = [...new Set(parsed.data.hazards)];
   const hasPoint = lat !== undefined && lng !== undefined;
   if (!hasPoint && nishani.length < NISHANI_MIN) return fail("place_missing", 400);
 
@@ -90,6 +92,12 @@ export async function POST(request: Request) {
     await Pile.init();
     if (!(await underDailyLimit(request, "report", REPORTS_PER_DAY))) return fail("too_many", 429);
 
+    // Gemini can add a hazard the resident missed. It can never take one away.
+    const look = await savedLook(sha256);
+    const hazards = [...new Set([...parsed.data.hazards, ...(look?.hazards ?? [])])];
+    const kept = parsed.data.recyclables;
+    const recyclables = (look?.recyclables ?? []).filter((item) => kept.includes(item.name));
+
     const id = randomBytes(9).toString("base64url");
     const volunteerOk = isVolunteerOk(kind, hazards);
     const publicId = await uploadPhoto(bytes, id);
@@ -97,6 +105,7 @@ export async function POST(request: Request) {
       _id: id,
       kind,
       hazards,
+      recyclables,
       volunteerOk,
       status: volunteerOk ? "open" : "idara",
       ...(hasPoint && { loc: { type: "Point", coordinates: [lng, lat] }, accuracy }),

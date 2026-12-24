@@ -3,16 +3,42 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
 import { findMe, type Point } from "@/lib/browser";
-import { KINDS, NISHANI_MAX, NISHANI_MIN, type Kind, type PublicPile } from "@/lib/kinds";
+import {
+  KINDS,
+  NISHANI_MAX,
+  NISHANI_MIN,
+  type Kind,
+  type Look,
+  type PublicPile,
+} from "@/lib/kinds";
 import { ERROR_WORDS, KIND_WORDS, errorWords, type ErrorCode } from "@/lib/words";
 import { AuthorityHelp } from "./AuthorityHelp";
 import { ErrorNote, type FormError } from "./ErrorNote";
 import { Kerb } from "./Kerb";
+import { LookNote, type LookState } from "./LookNote";
 import { Mark } from "./Mark";
-import { PhotoPicker, usePhoto } from "./PhotoPicker";
+import { PhotoPicker, usePhoto, type Photo } from "./PhotoPicker";
 import { StreetMap } from "./StreetMap";
 
 type Place = Point & { accuracy: number | null };
+
+/** How long pressing "Bhejein" waits for Gemini to finish looking at the photo. */
+const LOOK_WAIT_MS = 15_000;
+
+async function askLook(photo: Photo): Promise<Look | null> {
+  const body = new FormData();
+  body.set("photo", photo.blob, "kachra.jpg");
+  try {
+    const response = await fetch("/api/look", {
+      method: "POST",
+      body,
+      signal: AbortSignal.timeout(60_000),
+    });
+    return response.ok ? (await response.json()).look : null;
+  } catch {
+    return null;
+  }
+}
 
 export function ReportForm() {
   const [photo, setPhoto] = usePhoto();
@@ -26,6 +52,9 @@ export function ReportForm() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
   const [sent, setSent] = useState<PublicPile | null>(null);
+  const [look, setLook] = useState<LookState>("none");
+  const [dropped, setDropped] = useState<string[]>([]);
+  const lookRun = useRef<Promise<Look | null>>(Promise.resolve(null));
 
   const pins = useMemo(
     () => (place ? [{ id: "nishan", lat: place.lat, lng: place.lng, title: "Nishan" }] : []),
@@ -35,6 +64,25 @@ export function ReportForm() {
   const landmarkNeeded = !place && (mapFailed || placeNote !== "");
 
   const showError = (code: ErrorCode) => setError({ text: ERROR_WORDS[code] });
+
+  function changePhoto(next: Photo | null) {
+    setPhoto(next);
+    setError(null);
+    setDropped([]);
+    setLook(next ? "looking" : "none");
+    const run = next ? askLook(next) : Promise.resolve(null);
+    lookRun.current = run;
+    if (!next) return;
+    void run.then((seen) => {
+      // A newer photo has taken over.
+      if (lookRun.current !== run) return;
+      setLook(seen ?? "failed");
+      if (seen && seen.kind !== "none" && seen.kind !== "unsure") {
+        const guess = seen.kind;
+        setKind((mine) => mine ?? guess);
+      }
+    });
+  }
 
   async function takeMyPlace() {
     setPlaceBusy(true);
@@ -55,9 +103,20 @@ export function ReportForm() {
     if (!kind) return showError("kind_missing");
     if (!placeDone) return showError("place_missing");
 
+    setSending(true);
+    setError(null);
+    // The server adds any hazard Gemini saw, so give it a moment to finish looking.
+    const seen = await Promise.race([
+      lookRun.current,
+      new Promise<null>((done) => setTimeout(done, LOOK_WAIT_MS, null)),
+    ]);
+
     const body = new FormData();
     body.set("photo", photo.blob, "kachra.jpg");
     body.set("kind", kind);
+    for (const { name } of seen?.recyclables ?? []) {
+      if (!dropped.includes(name)) body.append("recyclables", name);
+    }
     if (sharp) body.append("hazards", "sharp");
     if (place) {
       body.set("lat", String(place.lat));
@@ -66,8 +125,6 @@ export function ReportForm() {
     }
     body.set("nishani", nishani.trim());
 
-    setSending(true);
-    setError(null);
     try {
       const response = await fetch("/api/piles", {
         method: "POST",
@@ -103,13 +160,20 @@ export function ReportForm() {
         <PhotoPicker
           photo={photo}
           disabled={sending}
-          onPhoto={(next) => {
-            setPhoto(next);
-            setError(null);
-          }}
+          scanning={look === "looking"}
+          onPhoto={changePhoto}
           onBad={() => showError("photo_bad")}
         />
       </section>
+
+      <LookNote
+        look={look}
+        dropped={dropped}
+        disabled={sending}
+        onDrop={(name, drop) =>
+          setDropped(drop ? [...dropped, name] : dropped.filter((other) => other !== name))
+        }
+      />
 
       <fieldset disabled={sending}>
         <legend>Ye kya hai?</legend>

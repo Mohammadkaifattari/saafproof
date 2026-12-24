@@ -1,11 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { readTokenHash } from "@/lib/browser-token";
+import { savedView } from "@/lib/compare";
 import { connectDb } from "@/lib/db";
 import { underDailyLimit } from "@/lib/limits";
-import { HAALS, ITEM_IDS, resultOf } from "@/lib/marks";
+import { HAALS, ITEM_IDS, joinVoices, resultOf } from "@/lib/marks";
 import { Pile, type PileRow } from "@/lib/models";
 import { BadPhotoError, deletePhoto, readPhotoForm, uploadPhoto } from "@/lib/photo";
+import { isOldPhoto, myClaim } from "@/lib/piles";
 import { errorName, fail } from "@/lib/server";
 
 const DONE_PER_DAY = 200;
@@ -37,24 +39,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!tokenHash) return fail("claim_lost", 403);
     await connectDb();
 
-    const mine = () => ({
-      _id: id,
-      volunteerOk: true,
-      status: "claimed" as const,
-      "claim.tokenHash": tokenHash,
-      "claim.expiresAt": { $gt: new Date() },
-    });
-    const row = await Pile.findOne(mine()).lean<PileRow>();
+    const row = await Pile.findOne(myClaim(id, tokenHash)).lean<PileRow>();
     if (!row) return fail("claim_lost", 403);
-    const seen = [row.photo?.sha256, ...(row.attempts ?? []).map((a) => a.photo?.sha256)];
-    if (seen.includes(read.sha256)) return fail("same_photo", 400);
+    if (isOldPhoto(row, read.sha256)) return fail("same_photo", 400);
+    // Gemini's answer comes from our own store, never from the browser.
+    const ai = await savedView(row.photo!.sha256, read.sha256);
+    if (ai?.sameSpot === "no") return fail("other_place", 400);
     if (!(await underDailyLimit(request, "done", DONE_PER_DAY))) return fail("too_many", 429);
 
-    const result = resultOf(items);
+    const result = resultOf(joinVoices(items, ai?.items));
     publicId = await uploadPhoto(read.bytes, `${id}-${randomBytes(6).toString("base64url")}`);
     // Check the claim again in the same step that saves, because the upload takes a while.
     const saved = await Pile.findOneAndUpdate(
-      mine(),
+      myClaim(id, tokenHash),
       {
         $push: {
           attempts: {
@@ -63,7 +60,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
             photo: { publicId, sha256: read.sha256 },
             items,
             result,
-            checkedByAi: false,
+            ...(ai && { ai }),
           },
         },
         $set: { status: result, volunteerOk: result !== "idara" },

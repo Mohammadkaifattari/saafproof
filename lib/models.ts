@@ -1,6 +1,6 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from "mongoose";
-import { HAZARDS, KINDS, STATUSES } from "./kinds";
-import { HAALS, ITEM_IDS } from "./marks";
+import { HAZARDS, KINDS, MATERIALS, STATUSES } from "./kinds";
+import { HAALS, ITEM_IDS, SAME_SPOTS } from "./marks";
 
 const pointSchema = new Schema(
   {
@@ -28,12 +28,31 @@ const claimSchema = new Schema(
   { _id: false },
 );
 
+// What Gemini saw when it compared the two photos.
+const viewFields = {
+  sameSpot: { type: String, enum: SAME_SPOTS, required: true },
+  items: {
+    type: [
+      new Schema(
+        {
+          id: { type: String, enum: ITEM_IDS, required: true },
+          haal: { type: String, enum: HAALS, required: true },
+          wajah: { type: String, default: "" },
+        },
+        { _id: false },
+      ),
+    ],
+    required: true,
+  },
+} as const;
+
 // Never edited, only added.
 const attemptSchema = new Schema(
   {
     at: { type: Date, required: true },
     name: { type: String, required: true },
     photo: { type: photoSchema, required: true },
+    // The volunteer's own marks.
     items: {
       type: [
         new Schema(
@@ -47,7 +66,8 @@ const attemptSchema = new Schema(
       required: true,
     },
     result: { type: String, enum: ["saaf", "adhoora", "idara"] as const, required: true },
-    checkedByAi: { type: Boolean, required: true },
+    // Left out when Gemini gave no answer and only the volunteer marked it.
+    ai: { type: new Schema(viewFields, { _id: false }), default: undefined },
   },
   { _id: false },
 );
@@ -57,6 +77,18 @@ const pileSchema = new Schema(
     _id: { type: String, required: true },
     kind: { type: String, enum: KINDS, required: true },
     hazards: { type: [{ type: String, enum: HAZARDS }], default: [] },
+    recyclables: {
+      type: [
+        new Schema(
+          {
+            name: { type: String, required: true },
+            material: { type: String, enum: MATERIALS, required: true },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
     volunteerOk: { type: Boolean, required: true },
     // Left out completely when unknown. A null or half-empty point breaks the 2dsphere index.
     loc: { type: pointSchema, default: undefined },
@@ -73,6 +105,17 @@ const pileSchema = new Schema(
 pileSchema.index({ loc: "2dsphere" });
 pileSchema.index({ volunteerOk: 1, createdAt: -1 });
 
+// Real Gemini answers, kept so the same photos are never asked about twice.
+const aiResultSchema = new Schema(
+  {
+    _id: { type: String, required: true },
+    // Checked with Zod every time it is read.
+    answer: { type: Schema.Types.Mixed, required: true },
+    at: { type: Date, required: true },
+  },
+  { versionKey: false },
+);
+
 const limitSchema = new Schema(
   {
     _id: { type: String, required: true },
@@ -85,6 +128,7 @@ limitSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export type PileRow = InferSchemaType<typeof pileSchema>;
 type LimitRow = InferSchemaType<typeof limitSchema>;
+type AiResultRow = InferSchemaType<typeof aiResultSchema>;
 
 // Reuse compiled models across dev reloads.
 export const Pile =
@@ -94,3 +138,7 @@ export const Pile =
 export const Limit =
   (mongoose.models.Limit as Model<LimitRow> | undefined) ??
   mongoose.model<LimitRow>("Limit", limitSchema, "limits");
+
+export const AiResult =
+  (mongoose.models.AiResult as Model<AiResultRow> | undefined) ??
+  mongoose.model<AiResultRow>("AiResult", aiResultSchema, "ai_results");

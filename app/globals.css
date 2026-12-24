@@ -301,6 +301,17 @@ fieldset {
   accent-color: var(--firozi);
 }
 
+.reuse {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.reuse li {
+  padding: 10px 0;
+  border-top: 2px solid var(--cement);
+}
+
 .choice-extra {
   margin-top: 8px;
 }

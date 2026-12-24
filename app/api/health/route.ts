@@ -11,6 +11,8 @@ const NEEDED = [
   "CLOUDINARY_API_KEY",
   "CLOUDINARY_API_SECRET",
   "AUTH_SECRET",
+  "GEMINI_API_KEY",
+  "GEMINI_MODEL",
 ];
 
 async function pingDb() {

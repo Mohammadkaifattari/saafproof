@@ -15,11 +15,12 @@ export function usePhoto() {
 type Props = {
   photo: Photo | null;
   disabled: boolean;
+  scanning?: boolean;
   onPhoto: (photo: Photo | null) => void;
   onBad: () => void;
 };
 
-export function PhotoPicker({ photo, disabled, onPhoto, onBad }: Props) {
+export function PhotoPicker({ photo, disabled, scanning = false, onPhoto, onBad }: Props) {
   const [busy, setBusy] = useState(false);
 
   async function pick(input: HTMLInputElement) {
@@ -40,7 +41,11 @@ export function PhotoPicker({ photo, disabled, onPhoto, onBad }: Props) {
 
   return (
     <>
-      {photo && <img className="photo" src={photo.url} alt="Aap ki li hui tasveer" />}
+      {photo && (
+        <div className={scanning ? "scan" : undefined}>
+          <img className="photo" src={photo.url} alt="Aap ki li hui tasveer" />
+        </div>
+      )}
       <label className={photo ? "button button-quiet" : "button button-photo"}>
         <input
           className="hidden-input"

@@ -3,7 +3,10 @@ import { problemWords } from "@/lib/words";
 
 /** Shown instead of a claim button when a place is not safe for volunteers. */
 export function AuthorityHelp({ pile }: { pile: PublicPile }) {
-  const openHole = pile.kind === "manhole" || pile.left.includes("dhakkan");
+  const openHole =
+    pile.kind === "manhole" ||
+    pile.hazards.includes("open_hole") ||
+    pile.left.includes("dhakkan");
   return (
     <div className="danger">
       <p>

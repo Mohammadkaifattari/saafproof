@@ -1,11 +1,20 @@
 import type { PileDetail } from "@/lib/kinds";
 import { directionsUrl } from "@/lib/links";
-import { KIND_WORDS, STATUS_WORDS, hoursLeftWords, leftWords, timeWords } from "@/lib/words";
+import {
+  KIND_WORDS,
+  STATUS_WORDS,
+  hoursLeftWords,
+  leftWords,
+  streetWords,
+  timeWords,
+} from "@/lib/words";
 import { AuthorityHelp } from "./AuthorityHelp";
 import { ClaimForm } from "./ClaimForm";
 import { ClaimHeat } from "./ClaimHeat";
 import { DoneForm } from "./DoneForm";
+import { RecyclableWords } from "./LookNote";
 import { Mark } from "./Mark";
+import { Slip } from "./Slip";
 import { StreetMap } from "./StreetMap";
 
 export function PileView({ pile }: { pile: PileDetail }) {
@@ -32,14 +41,31 @@ export function PileView({ pile }: { pile: PileDetail }) {
             <figcaption>Pehle</figcaption>
           </figure>
           <figure>
-            <img src={last.photoUrl} alt="Safai ke baad" />
+            {/* The key stops the previous attempt's photo from staying while this one loads. */}
+            <img key={last.photoUrl} src={last.photoUrl} alt="Safai ke baad" />
             <figcaption>Baad mein</figcaption>
           </figure>
         </div>
       ) : (
         <img className="photo" src={pile.photoUrl} alt={KIND_WORDS[pile.kind]} />
       )}
+      {last && <Slip saidLeft={last.saidLeft} ai={last.ai} />}
       <p className="hint">Kachra dikhaya gaya: {timeWords(pile.createdAt)}</p>
+
+      {/* Not where people must keep their hands off, and not once it is clean. */}
+      {pile.recyclables.length > 0 && pile.status !== "idara" && pile.status !== "saaf" && (
+        <section aria-labelledby="reuse-title">
+          <h2 id="reuse-title">Dobara kaam aa sakta hai</h2>
+          <ul className="reuse">
+            {pile.recyclables.map((item) => (
+              <li key={item.name}>
+                <RecyclableWords item={item} />
+              </li>
+            ))}
+          </ul>
+          <p className="hint">Inhein alag theli mein rakhein aur kabari ko dein.</p>
+        </section>
+      )}
 
       <Action pile={pile} />
 
@@ -83,7 +109,11 @@ export function PileView({ pile }: { pile: PileDetail }) {
                   <Mark status={attempt.result} />
                 </p>
                 {attempt.left.length > 0 && <p>Baqi reh gaya: {leftWords(attempt.left)}</p>}
-                {!attempt.checkedByAi && <p className="hint">AI jaanch nahi hui</p>}
+                {attempt.ai ? (
+                  <p className="hint">Gali kehti hai: {streetWords(attempt.ai).words}</p>
+                ) : (
+                  <p className="hint">AI jaanch nahi hui</p>
+                )}
               </li>
             ))}
           </ol>
@@ -98,7 +128,7 @@ function Action({ pile }: { pile: PileDetail }) {
   if (pile.status === "saaf") {
     return (
       <p className="note">
-        <strong>Madadgar kehta hai: ho gaya.</strong> Shukriya, {pile.attempts.at(-1)?.name}.
+        <strong>Shukriya, {pile.attempts.at(-1)?.name}.</strong>
       </p>
     );
   }
