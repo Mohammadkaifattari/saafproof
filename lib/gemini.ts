@@ -5,23 +5,28 @@ import { z } from "zod";
 import { AiResult } from "./models";
 import { errorName } from "./server";
 
-const TOTAL_MS = 45_000;
 const WAITS_MS = [2_000, 5_000];
 /** A model that takes longer than this gets company from the next one. */
-const NEXT_MODEL_MS = 12_000;
+const NEXT_MODEL_MS = 5_000;
+/** Asked before the models in GEMINI_MODEL: these answered in seconds when the big ones hung. */
+const QUICK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
 
-export const geminiTimeLimit = () => AbortSignal.timeout(TOTAL_MS);
+export const geminiTimeLimit = (ms = 45_000) => AbortSignal.timeout(ms);
 
 export const jpegPart = (bytes: Buffer): Part => ({
   inlineData: { mimeType: "image/jpeg", data: bytes.toString("base64") },
 });
 
-/** One model, or several with commas between them, best first. */
-const modelNames = () =>
-  (process.env.GEMINI_MODEL ?? "")
-    .split(",")
-    .map((name) => name.trim())
-    .filter(Boolean);
+/** The quick models, then the one or several in GEMINI_MODEL, with commas between them. */
+const modelNames = () => [
+  ...new Set([
+    ...QUICK_MODELS,
+    ...(process.env.GEMINI_MODEL ?? "")
+      .split(",")
+      .map((name) => name.trim())
+      .filter(Boolean),
+  ]),
+];
 
 /** The same model, prompt and photos always give the same key, so an answer can be reused. */
 const keyOf = (model: string, prompt: string, photos: string[]) =>
@@ -52,6 +57,7 @@ type Question<T> = {
   schema: z.ZodType;
   /** Checks the JSON and turns it into our own shape. Throws when it cannot be trusted. */
   read: (json: unknown) => T;
+  thinking: ThinkingLevel;
   signal: AbortSignal;
 };
 
@@ -62,7 +68,7 @@ async function askModel<T>(
   signal: AbortSignal,
   onFail: () => void,
 ): Promise<T> {
-  const { prompt, photos, parts, schema, read } = question;
+  const { prompt, photos, parts, schema, read, thinking } = question;
   const { $schema: _, ...responseJsonSchema } = z.toJSONSchema(schema);
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   const waits = [...WAITS_MS];
@@ -77,8 +83,7 @@ async function askModel<T>(
           systemInstruction: prompt,
           responseMimeType: "application/json",
           responseJsonSchema,
-          // With less thinking the lighter models took leftover ash for a clean street.
-          thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+          thinkingConfig: { thinkingLevel: thinking },
           abortSignal: signal,
         },
       });

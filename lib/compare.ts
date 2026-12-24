@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { askGemini, geminiTimeLimit, jpegPart, romanOnly, savedAnswer } from "./gemini";
 import { HAALS, ITEM_IDS, SAME_SPOTS, type AiView } from "./marks";
@@ -67,6 +68,8 @@ export async function comparePhotos(
     ],
     schema: replyShape,
     read: readView,
+    // With less thinking the lighter models took leftover ash for a clean street.
+    thinking: ThinkingLevel.HIGH,
     signal,
   });
 }

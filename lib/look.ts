@@ -1,3 +1,4 @@
+import { ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { askGemini, geminiTimeLimit, jpegPart, romanOnly, savedAnswer } from "./gemini";
 import {
@@ -62,5 +63,7 @@ export const lookAtPhoto = (photo: { bytes: Buffer; sha256: string }): Promise<L
     parts: [jpegPart(photo.bytes)],
     schema: lookShape,
     read: readLook,
-    signal: geminiTimeLimit(),
+    // One photo is easy, and someone is standing in the street waiting for the answer.
+    thinking: ThinkingLevel.LOW,
+    signal: geminiTimeLimit(20_000),
   });

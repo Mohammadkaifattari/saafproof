@@ -52,7 +52,7 @@ npm run dev
 
 `npm run misaali` puts three sample reports on the list, one for each state, always labelled "Misaali". Running it again resets the same three. The garbage in their photos is drawn onto an AI generated lane.
 
-`GEMINI_MODEL` takes one model name, or several with commas between them, best first. When the free quota of one is used up, the next one is asked. `/api/health` lists the names of any settings that are absent.
+The app asks `gemini-3.5-flash-lite` and `gemini-3.5-flash` first, because they answer in seconds. `GEMINI_MODEL` names the models after them: one, or several with commas between them. When a model is slow, fails or has used up its free quota, the next one is asked too, and the first usable answer wins. `/api/health` lists the names of any settings that are absent.
 
 ## Built with
 
