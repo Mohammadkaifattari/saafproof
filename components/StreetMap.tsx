@@ -4,13 +4,13 @@ import type { DivIcon, LayerGroup, Map as LeafletMap } from "leaflet";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import type { Point } from "@/lib/browser";
-import type { Status } from "@/lib/kinds";
+import type { PointType } from "@/lib/heat";
+import { KARACHI, type Status } from "@/lib/kinds";
 
-const KARACHI: [number, number] = [24.8607, 67.0011];
 const CREDIT =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
-export type MapPin = Point & { id: string; title: string; note?: string; status?: Status; href?: string };
+export type MapPin = Point & { id: string; title: string; note?: string; look?: Status | PointType; href?: string };
 
 type Props = {
   label: string;
@@ -18,15 +18,17 @@ type Props = {
   me?: Point | null;
   /** When given, a tap or a drag moves the single pin. */
   onMove?: (point: Point) => void;
+  /** When given, a tap reports the place and the pins stay where they are. */
+  onTap?: (point: Point) => void;
   onFail?: () => void;
 };
 
 type Loaded = { L: typeof import("leaflet"); map: LeafletMap; layer: LayerGroup };
 
-export function StreetMap({ label, pins, me, onMove, onFail }: Props) {
+export function StreetMap({ label, pins, me, onMove, onTap, onFail }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const move = useEffectEvent((point: Point) => onMove?.(point));
+  const move = useEffectEvent((point: Point) => (onMove ?? onTap)?.(point));
   const failed = useEffectEvent(() => onFail?.());
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export function StreetMap({ label, pins, me, onMove, onFail }: Props) {
     import("leaflet")
       .then(({ default: L }) => {
         if (gone || !box.current) return;
-        map = L.map(box.current, { zoomControl: false }).setView(KARACHI, 11);
+        map = L.map(box.current, { zoomControl: false }).setView([KARACHI.lat, KARACHI.lng], 11);
         map.attributionControl.setPrefix(false);
         L.control
           .zoom({ zoomInTitle: "Qareeb se dekhein", zoomOutTitle: "Door se dekhein" })
@@ -72,9 +74,9 @@ export function StreetMap({ label, pins, me, onMove, onFail }: Props) {
     if (!loaded) return;
     const { L, map, layer } = loaded;
     layer.clearLayers();
-    const icon = (status?: Status): DivIcon =>
+    const icon = (look?: MapPin["look"]): DivIcon =>
       L.divIcon({
-        className: `map-pin ${status ? `map-pin-${status}` : ""}`,
+        className: `map-pin ${look ? `map-pin-${look}` : ""}`,
         iconSize: [28, 28],
         iconAnchor: [14, 28],
         popupAnchor: [0, -26],
@@ -82,7 +84,7 @@ export function StreetMap({ label, pins, me, onMove, onFail }: Props) {
 
     for (const pin of pins) {
       const marker = L.marker([pin.lat, pin.lng], {
-        icon: icon(pin.status),
+        icon: icon(pin.look),
         draggable: canMove,
         title: pin.title,
         alt: pin.title,

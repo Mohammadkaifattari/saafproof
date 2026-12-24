@@ -1,3 +1,4 @@
+import type { Level, PointType } from "./heat";
 import type { Kind, PublicPile, Status } from "./kinds";
 import { UNSAFE_ITEMS, type ItemId } from "./marks";
 
@@ -38,6 +39,33 @@ export function problemWords(pile: Pick<PublicPile, "kind" | "hazards" | "left">
   if (pile.hazards.includes("sharp")) return "Kachre mein toota sheesha ya nokeeli cheez";
   return KIND_WORDS[pile.kind];
 }
+
+export const LEVEL_WORDS: Record<Level, { short: string; title: string; advice: string }> = {
+  kam: {
+    short: "Kam",
+    title: "Garmi kam hai",
+    advice: "Pani phir bhi saath rakhein.",
+  },
+  ehtiyat: {
+    short: "Ehtiyat",
+    title: "Garmi hai, ehtiyat karein",
+    advice: "Pani saath rakhein aur beech beech mein saye mein baithein.",
+  },
+  zyada: {
+    short: "Zyada",
+    title: "Garmi se hoshiyar",
+    advice:
+      "Akele kaam na karein. Bar bar pani piyein aur saye mein baithein. Chakkar aaye to foran ruk jayein.",
+  },
+  khatra: {
+    short: "Khatra",
+    title: "Garmi se hoshiyar, khatra hai",
+    advice:
+      "Abhi safai na karein. Subah sawere ya shaam ko karein. Chakkar ya ulti aaye to foran saye mein jayein aur madad bulayein.",
+  },
+};
+
+export const POINT_WORDS: Record<PointType, string> = { pani: "Pani", saya: "Saya" };
 
 export const ERROR_WORDS = {
   photo_missing: "Pehle tasveer lein.",

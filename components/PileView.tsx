@@ -1,7 +1,9 @@
 import type { PileDetail } from "@/lib/kinds";
+import { directionsUrl } from "@/lib/links";
 import { KIND_WORDS, STATUS_WORDS, hoursLeftWords, leftWords, timeWords } from "@/lib/words";
 import { AuthorityHelp } from "./AuthorityHelp";
 import { ClaimForm } from "./ClaimForm";
+import { ClaimHeat } from "./ClaimHeat";
 import { DoneForm } from "./DoneForm";
 import { Mark } from "./Mark";
 import { StreetMap } from "./StreetMap";
@@ -53,13 +55,13 @@ export function PileView({ pile }: { pile: PileDetail }) {
                 lng: pile.lng!,
                 title: pile.nishani || KIND_WORDS[pile.kind],
                 note: STATUS_WORDS[pile.status],
-                status: pile.status,
+                look: pile.status,
               },
             ]}
           />
           <a
             className="button button-quiet"
-            href={`https://www.google.com/maps/dir/?api=1&destination=${pile.lat},${pile.lng}`}
+            href={directionsUrl(pile.lat!, pile.lng!)}
             target="_blank"
             rel="noreferrer"
           >
@@ -123,6 +125,9 @@ function Action({ pile }: { pile: PileDetail }) {
     <section aria-labelledby="claim-title">
       <h2 id="claim-title">Kya aap ye saaf karenge?</h2>
       <p>Dastane aur joote pehnein. Toota sheesha, sui ya gutter ka pani nazar aaye to ruk jayein.</p>
+      <ClaimHeat
+        at={pile.lat !== null && pile.lng !== null ? { lat: pile.lat, lng: pile.lng } : null}
+      />
       <ClaimForm id={pile.id} />
     </section>
   );

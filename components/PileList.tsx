@@ -76,7 +76,7 @@ export function PileList() {
                 lng: pile.lng,
                 title: pile.nishani || KIND_WORDS[pile.kind],
                 note: STATUS_WORDS[pile.status],
-                status: pile.status,
+                look: pile.status,
                 href: `/pile/${pile.id}`,
               },
             ],

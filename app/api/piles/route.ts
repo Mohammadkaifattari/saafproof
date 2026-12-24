@@ -6,6 +6,7 @@ import { underDailyLimit } from "@/lib/limits";
 import { Pile, type PileRow } from "@/lib/models";
 import { BadPhotoError, readPhotoForm, uploadPhoto } from "@/lib/photo";
 import { isVolunteerOk, toPublicPile } from "@/lib/piles";
+import { bothOrNeither, optionalNumber, place, readPlace } from "@/lib/place";
 import { errorName, fail } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -13,17 +14,6 @@ export const dynamic = "force-dynamic";
 const LIST_MAX = 100;
 // High on purpose: a whole hall can share one Wi-Fi address.
 const REPORTS_PER_DAY = 100;
-
-// Number("") and Number(null) are 0, which would put a pile in the Atlantic Ocean.
-const blankIsMissing = (value: unknown) => (value === null || value === "" ? undefined : value);
-const optionalNumber = (min: number, max: number) =>
-  z.preprocess(blankIsMissing, z.coerce.number().min(min).max(max).optional());
-
-const place = { lat: optionalNumber(-90, 90), lng: optionalNumber(-180, 180) };
-const bothOrNeither = (v: { lat?: number; lng?: number }) =>
-  (v.lat === undefined) === (v.lng === undefined);
-
-const listQuery = z.object(place).refine(bothOrNeither);
 
 const reportForm = z
   .object({
@@ -36,10 +26,9 @@ const reportForm = z
   .refine(bothOrNeither);
 
 export async function GET(request: Request) {
-  const params = new URL(request.url).searchParams;
-  const query = listQuery.safeParse({ lat: params.get("lat"), lng: params.get("lng") });
-  if (!query.success) return fail("bad_request", 400);
-  const { lat, lng } = query.data;
+  const at = readPlace(request);
+  if (!at) return fail("bad_request", 400);
+  const { lat, lng } = at;
 
   try {
     await connectDb();

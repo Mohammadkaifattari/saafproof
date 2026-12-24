@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/report", label: "Kachra", under: "/report" },
   { href: "/piles", label: "Safai", under: "/pile" },
+  { href: "/garmi", label: "Garmi", under: "/garmi" },
 ];
 
 export function BottomBar() {

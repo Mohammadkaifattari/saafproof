@@ -9,6 +9,8 @@
   --kerb: #f6c417;
   --geru: #9c2b1b;
   --geru-wash: #f8e2dc;
+  --pani: #1c5a9c;
+  --saya: #3b6b22;
   --bar: 60px;
 }
 
@@ -292,6 +294,14 @@ fieldset {
   background: var(--firozi);
 }
 
+.map-pin-pani::before {
+  background: var(--pani);
+}
+
+.map-pin-saya::before {
+  background: var(--saya);
+}
+
 /* List */
 .tools {
   display: grid;
@@ -361,9 +371,107 @@ fieldset {
   background: var(--firozi);
 }
 
+.mark-pani {
+  background: var(--pani);
+}
+
+.mark-saya {
+  background: var(--saya);
+}
+
 .mark-idara,
 .mark-demo {
   background: var(--ink);
+}
+
+/* Heat */
+.feels {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 300px;
+  margin-bottom: 8px;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.feels strong {
+  font-size: 5rem;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.bands {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  margin: 0 -20px 20px;
+  padding: 0;
+  border-block: 3px solid var(--ink);
+  background: var(--ink);
+  list-style: none;
+}
+
+.bands li {
+  padding: 11px 4px 9px;
+  background: var(--cement);
+  font-weight: 700;
+  text-align: center;
+}
+
+.bands .band-kam {
+  background: var(--firozi);
+  color: #fff;
+}
+
+.bands .band-ehtiyat {
+  background: var(--kerb);
+}
+
+.bands .band-zyada {
+  background: #ee8a2c;
+}
+
+.bands .band-khatra {
+  background: var(--geru);
+  color: #fff;
+}
+
+.heat a {
+  color: inherit;
+}
+
+.points {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.points li {
+  display: grid;
+  grid-template-columns: 60px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 2px solid var(--cement);
+}
+
+.points .mark {
+  margin: 0;
+  text-align: center;
+}
+
+.points p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.points a {
+  padding: 12px 0 12px 12px;
+  color: var(--firozi);
+  font-weight: 700;
 }
 
 /* One place */

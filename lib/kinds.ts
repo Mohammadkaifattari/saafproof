@@ -18,6 +18,8 @@ export type Hazard = (typeof HAZARDS)[number];
 export const STATUSES = ["open", "claimed", "adhoora", "saaf", "idara"] as const;
 export type Status = (typeof STATUSES)[number];
 
+export const KARACHI = { lat: 24.8607, lng: 67.0011 };
+
 export const NISHANI_MIN = 3;
 export const NISHANI_MAX = 120;
 export const NAME_MIN = 2;

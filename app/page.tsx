@@ -12,6 +12,9 @@ export default function Home() {
         <Link className="button button-quiet" href="/piles">
           Safai mein madad karein
         </Link>
+        <Link className="button button-quiet" href="/garmi">
+          Garmi aur pani
+        </Link>
       </div>
     </main>
   );
