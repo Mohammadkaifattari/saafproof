@@ -120,7 +120,7 @@ export function StreetMap({ label, pins, me, active = null, onMove, onTap, onFai
         radius: 8,
         color: "#fff",
         weight: 3,
-        fillColor: "#06222a",
+        fillColor: "#080f2b",
         fillOpacity: 1,
       })
         .bindTooltip("Aap yahan hain")

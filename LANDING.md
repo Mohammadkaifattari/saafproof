@@ -8,7 +8,7 @@ Ek hi ruki hui poori screen. `saaf.jpg` aur `gali-pani.jpg` ek dusre ke bilkul u
 1. Saaf gali: "Azan ho gayi. Aap namaz ke liye nikle."
 2. Scroll par gali pani se bhar jaye: "Aur gali ka ye haal hai."
 3. Tasveer dheere se gutter ke dhakkan ki taraf qareeb aaye (transform-origin 47% 70%, scale 1 se 1.25). Sab se ahem lamha, is ko sab se zyada jagah: "Pair rakhein to cheentay. Ruk jayein to jamaat nikal jaye."
-4. Screen saada petrol rang ho jaye: "Phir suna: safai ho gayi. Kya waqai?"
+4. Screen saada neel rang ho jaye: "Phir suna: safai ho gayi. Kya waqai?"
 
 Pehli screen se hi upar logo aur "Seedha app kholein" button. Chhota label: "Misaali tasveer, AI se bani".
 

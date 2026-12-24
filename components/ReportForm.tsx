@@ -145,7 +145,7 @@ export function ReportForm() {
 
   return (
     <form className="split split-report" onSubmit={send} noValidate>
-      <div className="report-photo dark split-stay">
+      <div className="report-photo split-stay">
         <h1 className={photo ? "sr-only" : undefined}>Kachra dikhayein</h1>
         <PhotoPicker
           photo={photo}
@@ -275,7 +275,7 @@ function Sent({ pile, photo }: { pile: PublicPile; photo: string }) {
 
   return (
     <div className="split split-pile">
-      <div className="pair pair-one dark split-stay">
+      <div className="pair pair-one split-stay">
         <figure>
           <img src={photo} alt="Aap ki bheji hui tasveer" />
         </figure>

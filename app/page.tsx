@@ -60,7 +60,7 @@ export default function Home() {
         </div>
       </Compare>
 
-      <section className="three dark" aria-labelledby="three-title">
+      <section className="three" aria-labelledby="three-title">
         <div className="three-top">
           <h2 id="three-title">Ek gali, teen tasveerein</h2>
           <p>Madadgar kahe &ldquo;ho gaya&rdquo;, to app purani aur nayi tasveer mila kar dekhti hai.</p>

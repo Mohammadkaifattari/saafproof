@@ -12,7 +12,7 @@ const SIZES = "max(100vw, 100vh)";
 export function Compare({ children }: { children: ReactNode }) {
   const [at, setAt] = useState(60);
   return (
-    <section className="compare dark" style={{ "--x": at / 100 } as CSSProperties}>
+    <section className="compare" style={{ "--x": at / 100 } as CSSProperties}>
       <div className="compare-photos">
         <Image src={flooded} alt="Pehle: gali mein gutter ka pani khara hai" fill sizes={SIZES} />
         <Image

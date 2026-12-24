@@ -11,7 +11,7 @@ import { Logo } from "./Logo";
 const SIZES = "max(100vw, 100vh)";
 
 /**
- * One pinned screen: the clean lane fills with water, the drain comes closer, then plain ink.
+ * One pinned screen: the clean lane fills with water, the drain comes closer, then plain neel.
  * scroll-craft publishes the progress as --sc-p, and home.css turns it into opacity and scale.
  */
 export function Story() {
@@ -47,7 +47,7 @@ export function Story() {
           <Image className="story-water" src={flooded} alt="" fill sizes={SIZES} loading="eager" />
         </div>
         <p className="story-label">Misaali tasveer, AI se bani</p>
-        <div className="story-ink" aria-hidden="true" />
+        <div className="story-neel" aria-hidden="true" />
 
         <div className="story-line story-azan" data-sc-cue="0 0.16 0 0.35">
           <p>

@@ -99,7 +99,7 @@ export function PileList() {
 
   return (
     <div className="split split-list">
-      <div className="dark">
+      <div>
         <div className="list-top">
           <h1>Kahan safai chahiye?</h1>
           <div className="list-tools">

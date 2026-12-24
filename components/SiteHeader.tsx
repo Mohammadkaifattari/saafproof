@@ -15,7 +15,7 @@ export function SiteHeader({ inPage = false }: { inPage?: boolean }) {
   const path = usePathname();
   if ((path === "/") !== inPage) return null;
   return (
-    <header className={`site-header dark ${inPage ? "site-header-home" : ""}`}>
+    <header className={`site-header ${inPage ? "site-header-home" : ""}`}>
       <Link className="logo" href="/">
         <Logo />
       </Link>

@@ -27,7 +27,7 @@ export function PileView({ pile }: { pile: PileDetail }) {
   return (
     <>
       <div className="split split-pile">
-        <div className={`pair dark split-stay ${last ? "" : "pair-one"}`}>
+        <div className={`pair split-stay ${last ? "" : "pair-one"}`}>
           <figure>
             <img src={pile.photoUrl} alt={last ? "Safai se pehle" : KIND_WORDS[pile.kind]} />
             {last && <figcaption className="cap">Pehle</figcaption>}
