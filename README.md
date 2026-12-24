@@ -6,6 +6,8 @@ Report a garbage pile, a volunteer cleans it, and SaafProof checks from photos w
 
 Live: https://saafproof.karvanx.com
 
+Demo video: https://youtu.be/kOTSPwN-tLY
+
 > "Ho gaya" kehna aasan hai. SaafProof tasveer se saboot maangta hai.
 > (Saying "done" is easy. SaafProof asks the photo for proof.)
 
@@ -13,7 +15,7 @@ Live: https://saafproof.karvanx.com
 
 The photos in these screens are samples: the lane is AI generated and the garbage is drawn onto it. The answers on the slips are Gemini's own.
 
-The whole app is in simple Roman Urdu and made for a phone. The home page opens with a short scroll story: a clean lane fills with sewer water, and then someone says it was cleaned.
+The app is made for a phone and works in simple Roman Urdu and English, with a button on every page to change the language. The reasons that Gemini writes stay in Roman Urdu, and the English version says so. The home page opens with a short scroll story: a clean lane fills with sewer water, and then someone says it was cleaned.
 
 ## What it does
 
