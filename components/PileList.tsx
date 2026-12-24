@@ -4,7 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { findMe, type Point } from "@/lib/browser";
 import type { PublicPile, Status } from "@/lib/kinds";
-import { ERROR_WORDS, KIND_WORDS, STATUS_WORDS, distanceWords, timeWords } from "@/lib/words";
+import { ERROR_WORDS,
+  KIND_WORDS,
+  STATUS_WORDS,
+  distanceWords,
+  leftWords,
+  timeWords,
+} from "@/lib/words";
 import { Mark } from "./Mark";
 import { StreetMap } from "./StreetMap";
 
@@ -71,6 +77,7 @@ export function PileList() {
                 title: pile.nishani || KIND_WORDS[pile.kind],
                 note: STATUS_WORDS[pile.status],
                 status: pile.status,
+                href: `/pile/${pile.id}`,
               },
             ],
       ),
@@ -151,16 +158,20 @@ export function PileList() {
         <ul className="piles">
           {shown.map((pile) => (
             <li key={pile.id}>
-              <img src={pile.thumbUrl} alt="" width={112} height={112} loading="lazy" />
-              <div>
-                <h2>{pile.nishani || "Jagah naqshe par dekhein"}</h2>
-                <p>
-                  <Mark status={pile.status} />
-                  {pile.demo && <span className="mark mark-demo">Misal</span>}
-                </p>
-                {pile.distance !== null && <p>{distanceWords(pile.distance)}</p>}
-                <p className="hint">{timeWords(pile.createdAt)}</p>
-              </div>
+              {/* No prefetch: it would load every pile on the list over mobile data. */}
+              <Link href={`/pile/${pile.id}`} prefetch={false}>
+                <img src={pile.thumbUrl} alt="" width={112} height={112} loading="lazy" />
+                <div>
+                  <h2>{pile.nishani || "Jagah naqshe par dekhein"}</h2>
+                  <p>
+                    <Mark status={pile.status} />
+                    {pile.demo && <span className="mark mark-demo">Misal</span>}
+                  </p>
+                  {pile.left.length > 0 && <p>Abhi baqi hai: {leftWords(pile.left)}</p>}
+                  {pile.distance !== null && <p>{distanceWords(pile.distance)}</p>}
+                  <p className="hint">{timeWords(pile.createdAt)}</p>
+                </div>
+              </Link>
             </li>
           ))}
         </ul>

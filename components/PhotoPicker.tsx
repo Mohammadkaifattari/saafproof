@@ -1,0 +1,57 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { shrinkPhoto } from "@/lib/browser";
+
+export type Photo = { blob: Blob; url: string };
+
+/** Holds one photo and gives its memory back when it is replaced or the page closes. */
+export function usePhoto() {
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  useEffect(() => () => void (photo && URL.revokeObjectURL(photo.url)), [photo]);
+  return [photo, setPhoto] as const;
+}
+
+type Props = {
+  photo: Photo | null;
+  disabled: boolean;
+  onPhoto: (photo: Photo | null) => void;
+  onBad: () => void;
+};
+
+export function PhotoPicker({ photo, disabled, onPhoto, onBad }: Props) {
+  const [busy, setBusy] = useState(false);
+
+  async function pick(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    setBusy(true);
+    onPhoto(null);
+    try {
+      const blob = await shrinkPhoto(file);
+      onPhoto({ blob, url: URL.createObjectURL(blob) });
+    } catch {
+      onBad();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      {photo && <img className="photo" src={photo.url} alt="Aap ki li hui tasveer" />}
+      <label className={photo ? "button button-quiet" : "button button-photo"}>
+        <input
+          className="hidden-input"
+          type="file"
+          accept="image/*"
+          disabled={busy || disabled}
+          onChange={(event) => pick(event.currentTarget)}
+        />
+        {busy ? "Thora intezar karein" : photo ? "Tasveer badlein" : "Tasveer lein"}
+      </label>
+      <p className="hint">Logon ke chehre aur gaari ka number tasveer mein na aayein.</p>
+    </>
+  );
+}

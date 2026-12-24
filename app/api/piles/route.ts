@@ -1,10 +1,10 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { connectDb } from "@/lib/db";
-import { HAZARDS, KINDS, NISHANI_MAX, NISHANI_MIN, PHOTO_MAX_BYTES } from "@/lib/kinds";
+import { HAZARDS, KINDS, NISHANI_MAX, NISHANI_MIN } from "@/lib/kinds";
 import { underDailyLimit } from "@/lib/limits";
 import { Pile, type PileRow } from "@/lib/models";
-import { BadPhotoError, deletePhoto, looksLikeJpeg, uploadPhoto } from "@/lib/photo";
+import { BadPhotoError, readPhotoForm, uploadPhoto } from "@/lib/photo";
 import { isVolunteerOk, toPublicPile } from "@/lib/piles";
 import { errorName, fail } from "@/lib/server";
 
@@ -77,20 +77,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  // Refuse oversized bodies before reading them. The extra room is for the other fields.
-  if (Number(request.headers.get("content-length") ?? 0) > PHOTO_MAX_BYTES + 20_000) {
-    return fail("photo_big", 413);
-  }
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return fail("bad_request", 400);
-  }
-
-  const photo = form.get("photo");
-  if (!(photo instanceof File) || photo.size === 0) return fail("photo_missing", 400);
-  if (photo.size > PHOTO_MAX_BYTES) return fail("photo_big", 413);
+  const read = await readPhotoForm(request);
+  if ("error" in read) return fail(read.error, read.status);
+  const { form, bytes, sha256 } = read;
   if (!form.get("kind")) return fail("kind_missing", 400);
 
   const parsed = reportForm.safeParse({
@@ -107,10 +96,6 @@ export async function POST(request: Request) {
   const hasPoint = lat !== undefined && lng !== undefined;
   if (!hasPoint && nishani.length < NISHANI_MIN) return fail("place_missing", 400);
 
-  const bytes = Buffer.from(await photo.arrayBuffer());
-  if (!looksLikeJpeg(bytes)) return fail("photo_bad", 400);
-
-  let publicId: string | undefined;
   try {
     await connectDb();
     await Pile.init();
@@ -118,7 +103,7 @@ export async function POST(request: Request) {
 
     const id = randomBytes(9).toString("base64url");
     const volunteerOk = isVolunteerOk(kind, hazards);
-    publicId = await uploadPhoto(bytes, id);
+    const publicId = await uploadPhoto(bytes, id);
     const pile = await Pile.create({
       _id: id,
       kind,
@@ -127,14 +112,13 @@ export async function POST(request: Request) {
       status: volunteerOk ? "open" : "idara",
       ...(hasPoint && { loc: { type: "Point", coordinates: [lng, lat] }, accuracy }),
       nishani,
-      photo: { publicId, sha256: createHash("sha256").update(bytes).digest("hex") },
+      photo: { publicId, sha256 },
     });
     return Response.json({ pile: toPublicPile(pile.toObject()) }, { status: 201 });
   } catch (error) {
     if (error instanceof BadPhotoError) return fail("photo_bad", 400);
+    // Keep the photo: the save may have worked even though its answer was lost.
     console.error("report failed:", errorName(error));
-    // The photo went up but the report did not save, so do not leave the photo behind.
-    if (publicId) await deletePhoto(publicId).catch(() => {});
     return fail("busy", 503);
   }
 }

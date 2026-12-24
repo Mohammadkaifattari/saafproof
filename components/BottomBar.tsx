@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TABS = [
-  { href: "/report", label: "Kachra" },
-  { href: "/piles", label: "Safai" },
+  { href: "/report", label: "Kachra", under: "/report" },
+  { href: "/piles", label: "Safai", under: "/pile" },
 ];
 
 export function BottomBar() {
@@ -13,7 +13,7 @@ export function BottomBar() {
   return (
     <nav className="bottom-bar" aria-label="Safhe">
       {TABS.map((tab) => (
-        <Link key={tab.href} href={tab.href} aria-current={path === tab.href ? "page" : undefined}>
+        <Link key={tab.href} href={tab.href} aria-current={path === tab.href ? "page" : path.startsWith(tab.under) ? "true" : undefined}>
           {tab.label}
         </Link>
       ))}

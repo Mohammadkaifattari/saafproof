@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
-import { findMe, shrinkPhoto, type Point } from "@/lib/browser";
+import { findMe, type Point } from "@/lib/browser";
 import { KINDS, NISHANI_MAX, NISHANI_MIN, type Kind, type PublicPile } from "@/lib/kinds";
 import { ERROR_WORDS, KIND_WORDS, errorWords, type ErrorCode } from "@/lib/words";
+import { AuthorityHelp } from "./AuthorityHelp";
+import { ErrorNote, type FormError } from "./ErrorNote";
+import { Kerb } from "./Kerb";
 import { Mark } from "./Mark";
+import { PhotoPicker, usePhoto } from "./PhotoPicker";
 import { StreetMap } from "./StreetMap";
 
 type Place = Point & { accuracy: number | null };
-type Photo = { blob: Blob; url: string };
 
 export function ReportForm() {
-  const [photo, setPhoto] = useState<Photo | null>(null);
-  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photo, setPhoto] = usePhoto();
   const [kind, setKind] = useState<Kind | null>(null);
   const [sharp, setSharp] = useState(false);
   const [place, setPlace] = useState<Place | null>(null);
@@ -22,15 +24,8 @@ export function ReportForm() {
   const [mapFailed, setMapFailed] = useState(false);
   const [nishani, setNishani] = useState("");
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<{ code: ErrorCode | null; text: string } | null>(null);
+  const [error, setError] = useState<FormError | null>(null);
   const [sent, setSent] = useState<PublicPile | null>(null);
-  const errorBox = useRef<HTMLParagraphElement>(null);
-
-  // Give the preview's memory back when it is replaced or the page closes.
-  useEffect(() => () => void (photo && URL.revokeObjectURL(photo.url)), [photo]);
-  useEffect(() => {
-    if (error) errorBox.current?.focus();
-  }, [error]);
 
   const pins = useMemo(
     () => (place ? [{ id: "nishan", lat: place.lat, lng: place.lng, title: "Nishan" }] : []),
@@ -39,23 +34,7 @@ export function ReportForm() {
   const placeDone = place !== null || nishani.trim().length >= NISHANI_MIN;
   const landmarkNeeded = !place && (mapFailed || placeNote !== "");
 
-  const showError = (code: ErrorCode) => setError({ code, text: ERROR_WORDS[code] });
-
-  async function pickPhoto(input: HTMLInputElement) {
-    const file = input.files?.[0];
-    input.value = "";
-    if (!file) return;
-    setPhotoBusy(true);
-    setError(null);
-    try {
-      const blob = await shrinkPhoto(file);
-      setPhoto({ blob, url: URL.createObjectURL(blob) });
-    } catch {
-      showError("photo_bad");
-    } finally {
-      setPhotoBusy(false);
-    }
-  }
+  const showError = (code: ErrorCode) => setError({ text: ERROR_WORDS[code] });
 
   async function takeMyPlace() {
     setPlaceBusy(true);
@@ -96,7 +75,7 @@ export function ReportForm() {
         signal: AbortSignal.timeout(60_000),
       });
       const answer = await response.json();
-      if (!response.ok) return setError({ code: null, text: errorWords(answer.error) });
+      if (!response.ok) return setError({ text: errorWords(answer.error) });
       setSent(answer.pile);
       window.scrollTo(0, 0);
     } catch {
@@ -121,18 +100,15 @@ export function ReportForm() {
 
       <section aria-labelledby="photo-title">
         <h2 id="photo-title">Kachre ki tasveer</h2>
-        {photo && <img className="photo" src={photo.url} alt="Aap ki li hui tasveer" />}
-        <label className={photo ? "button button-quiet" : "button button-photo"}>
-          <input
-            className="hidden-input"
-            type="file"
-            accept="image/*"
-            disabled={photoBusy || sending}
-            onChange={(event) => pickPhoto(event.currentTarget)}
-          />
-          {photoBusy ? "Thora intezar karein" : photo ? "Tasveer badlein" : "Tasveer lein"}
-        </label>
-        <p className="hint">Logon ke chehre aur gaari ka number tasveer mein na aayein.</p>
+        <PhotoPicker
+          photo={photo}
+          disabled={sending}
+          onPhoto={(next) => {
+            setPhoto(next);
+            setError(null);
+          }}
+          onBad={() => showError("photo_bad")}
+        />
       </section>
 
       <fieldset disabled={sending}>
@@ -226,29 +202,11 @@ export function ReportForm() {
         </label>
       </section>
 
-      {error && (
-        <p className="error" role="alert" tabIndex={-1} ref={errorBox}>
-          {error.text}
-        </p>
-      )}
-      <button className="button" type="submit" disabled={sending || photoBusy}>
+      <ErrorNote error={error} />
+      <button className="button" type="submit" disabled={sending}>
         {sending ? "Bhej rahe hain, thora intezar karein" : "Bhejein"}
       </button>
     </form>
-  );
-}
-
-/** Three kerb stones, painted as each part of the report is done. */
-function Kerb({ steps }: { steps: { name: string; done: boolean }[] }) {
-  return (
-    <ol className="kerb" aria-label="Kya ho gaya">
-      {steps.map((step) => (
-        <li key={step.name} className={step.done ? "kerb-done" : undefined}>
-          {step.name}
-          <span className="sr-only">{step.done ? ": ho gaya" : ": baqi hai"}</span>
-        </li>
-      ))}
-    </ol>
   );
 }
 
@@ -257,23 +215,6 @@ function Sent({ pile, photo }: { pile: PublicPile; photo: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
 
-  if (pile.volunteerOk) {
-    return (
-      <div className="sent">
-        <h1 ref={heading} tabIndex={-1}>
-          Bhej diya
-        </h1>
-        <img className="photo" src={photo} alt="Aap ki bheji hui tasveer" />
-        <p>
-          <Mark status={pile.status} />
-        </p>
-        <p>Ab madadgar isay dekh sakte hain.</p>
-        <Link className="button" href="/piles">
-          Safai wali jagahein dekhein
-        </Link>
-      </div>
-    );
-  }
   return (
     <div className="sent">
       <h1 ref={heading} tabIndex={-1}>
@@ -283,40 +224,16 @@ function Sent({ pile, photo }: { pile: PublicPile; photo: string }) {
       <p>
         <Mark status={pile.status} />
       </p>
-      <div className="danger">
-        <p>
-          <strong>Khud saaf na karein.</strong>{" "}
-          {pile.kind === "manhole"
-            ? "Foran 1334 par batayein."
-            : "Neeche wala paighaam tayyar hai. Apne ilaqe ke sarkari idare ko bhej dein."}
-        </p>
-        {pile.kind === "manhole" ? (
-          <a className="button button-danger" href="tel:1334">
-            1334 par call karein
-          </a>
-        ) : (
-          <a
-            className="button button-danger"
-            href={`https://wa.me/?text=${encodeURIComponent(messageFor(pile))}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            WhatsApp par paighaam bhejein
-          </a>
-        )}
-      </div>
+      {pile.volunteerOk ? (
+        <>
+          <p>Ab madadgar isay dekh sakte hain.</p>
+          <Link className="button" href="/piles">
+            Safai wali jagahein dekhein
+          </Link>
+        </>
+      ) : (
+        <AuthorityHelp pile={pile} />
+      )}
     </div>
   );
-}
-
-function messageFor(pile: PublicPile): string {
-  const lines = ["Assalam o alaikum.", `Yahan ye masla hai: ${KIND_WORDS[pile.kind]}.`];
-  if (pile.nishani) lines.push(`Jagah: ${pile.nishani}.`);
-  if (pile.lat !== null && pile.lng !== null) {
-    const at = `${pile.lat.toFixed(5)}/${pile.lng.toFixed(5)}`;
-    const [lat, lng] = at.split("/");
-    lines.push(`Naqsha: https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${at}`);
-  }
-  lines.push("Meherbani kar ke isay saaf karwa dein.");
-  return lines.join("\n");
 }

@@ -10,7 +10,7 @@ const KARACHI: [number, number] = [24.8607, 67.0011];
 const CREDIT =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
-export type MapPin = Point & { id: string; title: string; note?: string; status?: Status };
+export type MapPin = Point & { id: string; title: string; note?: string; status?: Status; href?: string };
 
 type Props = {
   label: string;
@@ -99,6 +99,12 @@ export function StreetMap({ label, pins, me, onMove, onFail }: Props) {
         title.textContent = pin.title;
         note.append(title);
         if (pin.note) note.append(document.createElement("br"), pin.note);
+        if (pin.href) {
+          const link = document.createElement("a");
+          link.href = pin.href;
+          link.textContent = "Ye jagah dekhein";
+          note.append(document.createElement("br"), link);
+        }
         marker.bindPopup(note);
       }
     }
