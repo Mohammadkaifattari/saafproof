@@ -1,0 +1,126 @@
+"use client";
+
+import type { DivIcon, LayerGroup, Map as LeafletMap } from "leaflet";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import "leaflet/dist/leaflet.css";
+import type { Point } from "@/lib/browser";
+import type { Status } from "@/lib/kinds";
+
+const KARACHI: [number, number] = [24.8607, 67.0011];
+const CREDIT =
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
+
+export type MapPin = Point & { id: string; title: string; note?: string; status?: Status };
+
+type Props = {
+  label: string;
+  pins: MapPin[];
+  me?: Point | null;
+  /** When given, a tap or a drag moves the single pin. */
+  onMove?: (point: Point) => void;
+  onFail?: () => void;
+};
+
+type Loaded = { L: typeof import("leaflet"); map: LeafletMap; layer: LayerGroup };
+
+export function StreetMap({ label, pins, me, onMove, onFail }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const move = useEffectEvent((point: Point) => onMove?.(point));
+  const failed = useEffectEvent(() => onFail?.());
+
+  useEffect(() => {
+    let map: LeafletMap | undefined;
+    let gone = false;
+    import("leaflet")
+      .then(({ default: L }) => {
+        if (gone || !box.current) return;
+        map = L.map(box.current, { zoomControl: false }).setView(KARACHI, 11);
+        map.attributionControl.setPrefix(false);
+        L.control
+          .zoom({ zoomInTitle: "Qareeb se dekhein", zoomOutTitle: "Door se dekhein" })
+          .addTo(map);
+        let shown = 0;
+        let missed = 0;
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: CREDIT,
+        })
+          .on("tileload", () => shown++)
+          .on("tileerror", () => {
+            if (++missed >= 4 && shown === 0) failed();
+          })
+          .addTo(map);
+        map.on("click", (event) => {
+          const { lat, lng } = event.latlng.wrap();
+          move({ lat, lng });
+        });
+        setLoaded({ L, map, layer: L.layerGroup().addTo(map) });
+      })
+      .catch(() => {
+        if (!gone) failed();
+      });
+    return () => {
+      gone = true;
+      map?.remove();
+      setLoaded(null);
+    };
+  }, []);
+
+  const canMove = Boolean(onMove);
+  useEffect(() => {
+    if (!loaded) return;
+    const { L, map, layer } = loaded;
+    layer.clearLayers();
+    const icon = (status?: Status): DivIcon =>
+      L.divIcon({
+        className: `map-pin ${status ? `map-pin-${status}` : ""}`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 28],
+        popupAnchor: [0, -26],
+      });
+
+    for (const pin of pins) {
+      const marker = L.marker([pin.lat, pin.lng], {
+        icon: icon(pin.status),
+        draggable: canMove,
+        title: pin.title,
+        alt: pin.title,
+      }).addTo(layer);
+      if (canMove) {
+        marker.on("dragend", () => {
+          const { lat, lng } = marker.getLatLng().wrap();
+          move({ lat, lng });
+        });
+      } else {
+        // Built from text nodes: the landmark is typed by strangers and must never run as HTML.
+        const note = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = pin.title;
+        note.append(title);
+        if (pin.note) note.append(document.createElement("br"), pin.note);
+        marker.bindPopup(note);
+      }
+    }
+    if (me) {
+      L.circleMarker([me.lat, me.lng], {
+        radius: 8,
+        color: "#fff",
+        weight: 3,
+        fillColor: "#0b5f5d",
+        fillOpacity: 1,
+      })
+        .bindTooltip("Aap yahan hain")
+        .addTo(layer);
+    }
+
+    const points = [...pins, ...(me ? [me] : [])].map((p) => L.latLng(p.lat, p.lng));
+    if (points.length === 1) {
+      map.setView(points[0], Math.max(map.getZoom(), 16));
+    } else if (points.length > 1) {
+      map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 16 });
+    }
+  }, [loaded, pins, me, canMove]);
+
+  return <div ref={box} className="street-map" role="region" aria-label={label} />;
+}
